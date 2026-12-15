@@ -194,6 +194,7 @@
 html:lang(am) .font-display {
   font-style: normal;
   font-stretch: 82%;
+  font-variation-settings: "wdth" 80;
   letter-spacing: 0;
   line-height: 1.05;
 }

@@ -4,6 +4,9 @@ import { OnboardingGate } from "@/components/app/onboarding-gate";
 import { SessionPlayer } from "@/components/workout/session-player";
 import { getWorkout, WORKOUTS } from "@/lib/data/workouts";
 
+/** Content comes from on-device storage and only renders in the browser (behind OnboardingGate), so there is nothing to validate for instant navigation. */
+export const instant = false;
+
 export function generateStaticParams() {
   return WORKOUTS.map((w) => ({ id: w.id }));
 }

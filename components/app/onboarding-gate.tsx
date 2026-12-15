@@ -22,12 +22,6 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
     if (ready && !allowed) router.replace("/onboarding");
   }, [ready, allowed, router]);
 
-  // Children always render (hidden until allowed) so Next.js can prerender and
-  // validate every page segment for instant navigation.
-  return (
-    <>
-      {!allowed && <FullScreenLoader label={ready ? t("shell.loader.toSetup") : t("shell.loader.plan")} />}
-      <div hidden={!allowed}>{children}</div>
-    </>
-  );
+  if (!allowed) return <FullScreenLoader label={ready ? t("shell.loader.toSetup") : t("shell.loader.plan")} />;
+  return <>{children}</>;
 }
