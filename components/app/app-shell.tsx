@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { BottomNav, Navbar } from "./navbar";
+import { GuidedTour } from "@/components/tour/guided-tour";
 import { OnboardingGate } from "./onboarding-gate";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -15,6 +16,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
         <BottomNav pathname={pathname} />
       </div>
+      <GuidedTour />
     </OnboardingGate>
   );
 }

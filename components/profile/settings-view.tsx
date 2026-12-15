@@ -1,13 +1,37 @@
 "use client";
 
-import { ChevronRight, Info, QrCode as QrIcon, Share2, UserRound, WifiOff } from "lucide-react";
+import { ChevronRight, Info, Map as MapIcon, Play, QrCode as QrIcon, Share2, UserRound, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { PageHeader } from "@/components/app/app-shell";
 import { InstallCard } from "@/components/app/install-card";
 import { isLocalUrl, QrCode, useAppUrl } from "@/components/app/qr-code";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { startTour } from "@/components/tour/guided-tour";
+import { playSound } from "@/lib/sound";
 import { DataSettings, SettingsCard, SoundSettings, ThemeSettings } from "./settings-sections";
+
+function TourCard() {
+  return (
+    <SettingsCard title="App tour" icon={MapIcon}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-muted-foreground">
+          A one-minute guided walk through every part of Landmark: workouts, sports, progress and settings.
+        </p>
+        <Button
+          size="pill"
+          className="shrink-0 self-start sm:self-auto"
+          onClick={() => {
+            playSound("click");
+            startTour();
+          }}
+        >
+          <Play className="fill-current" /> Start the tour
+        </Button>
+      </div>
+    </SettingsCard>
+  );
+}
 
 function ShareCard() {
   const url = useAppUrl();
@@ -61,16 +85,19 @@ export function SettingsView() {
         <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
       </Link>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div data-tour="settings-prefs" className="grid gap-4 lg:grid-cols-2">
         <SoundSettings />
         <ThemeSettings />
       </div>
 
-      <div id="install" className="scroll-mt-24">
+      <div id="install" data-tour="settings-install" className="scroll-mt-24">
         <InstallCard />
       </div>
+      <TourCard />
       <ShareCard />
-      <DataSettings />
+      <div data-tour="settings-data">
+        <DataSettings />
+      </div>
 
       <SettingsCard title="About" icon={Info}>
         <ul className="flex flex-col gap-3 text-sm text-muted-foreground">

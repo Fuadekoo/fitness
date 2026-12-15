@@ -65,7 +65,7 @@ export function WorkoutLibrary() {
         <h2 id="all-title" className="mb-3 font-display text-2xl font-bold uppercase italic">
           {filtered ? `${list.length} ${list.length === 1 ? "workout" : "workouts"}` : "All workouts"}
         </h2>
-        <div className="flex flex-col gap-2">
+        <div data-tour="workout-filters" className="flex flex-col gap-2">
           <div className="no-scrollbar flex gap-2 overflow-x-auto">
             <ToggleGroup
               aria-label="Filter by level"

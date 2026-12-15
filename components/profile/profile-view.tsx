@@ -206,7 +206,7 @@ export function ProfileView() {
         </Button>
       </section>
 
-      <section aria-label="Training preferences" className="divide-y rounded-[2rem] border bg-card">
+      <section data-tour="profile-prefs" aria-label="Training preferences" className="divide-y rounded-[2rem] border bg-card">
         <Row label="Fitness goals" onEdit={() => setEditing("goals")}>
           <ul className="flex flex-wrap gap-2">
             {prefs.goals.map((g) => {

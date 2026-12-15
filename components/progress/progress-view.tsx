@@ -134,7 +134,7 @@ export function ProgressView() {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <section aria-labelledby="activity-title" className="rounded-3xl border bg-card p-5 sm:p-6">
+        <section data-tour="progress-chart" aria-labelledby="activity-title" className="rounded-3xl border bg-card p-5 sm:p-6">
           <h2 id="activity-title" className="font-semibold">
             Activity
           </h2>
@@ -182,7 +182,7 @@ export function ProgressView() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section aria-labelledby="cal-title" className="rounded-3xl border bg-card p-5 sm:p-6">
+        <section data-tour="progress-calendar" aria-labelledby="cal-title" className="rounded-3xl border bg-card p-5 sm:p-6">
           <h2 id="cal-title" className="mb-4 flex items-center gap-2 font-semibold">
             <CalendarDays className="size-4 text-lime-ink" aria-hidden /> Calendar
           </h2>

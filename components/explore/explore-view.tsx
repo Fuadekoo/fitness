@@ -84,7 +84,7 @@ export function ExploreView() {
     <div>
       <PageHeader eyebrow="Discover" title="Explore" subtitle={`${ACTIVITIES.length} sports and activities to try`} />
 
-      <div className="sticky top-0 z-20 -mx-4 bg-background/90 px-4 pt-2 pb-3 backdrop-blur-xl sm:mx-0 sm:px-0">
+      <div data-tour="explore-search" className="sticky top-[calc(4rem+env(safe-area-inset-top))] z-20 -mx-4 lg:top-[calc(72px+env(safe-area-inset-top))] bg-background/90 px-4 pt-2 pb-3 backdrop-blur-xl sm:mx-0 sm:px-0">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input

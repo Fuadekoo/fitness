@@ -8,6 +8,7 @@ import {
   Dumbbell,
   House,
   LogOut,
+  Map as MapIcon,
   Moon,
   Play,
   Settings,
@@ -39,6 +40,7 @@ import { playSound } from "@/lib/sound";
 import { STORAGE_KEYS } from "@/lib/storage";
 import { resolveDark } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { startTour } from "@/components/tour/guided-tour";
 import { BRAND, Logo } from "./logo";
 import { UserAvatar } from "./user-avatar";
 
@@ -139,6 +141,9 @@ function AccountMenu() {
           <DropdownMenuItem className="rounded-lg px-2 py-2" onClick={() => router.push("/settings")}>
             <Settings /> Settings
           </DropdownMenuItem>
+          <DropdownMenuItem className="rounded-lg px-2 py-2" onClick={() => startTour()}>
+            <MapIcon /> App tour
+          </DropdownMenuItem>
           <DropdownMenuItem className="rounded-lg px-2 py-2" onClick={() => router.push("/settings#install")}>
             <Download /> Install the app
           </DropdownMenuItem>
@@ -181,7 +186,7 @@ export function Navbar({ pathname }: { pathname: string }) {
         </Link>
 
         <nav aria-label="Main" className="mx-auto hidden lg:block">
-          <ul className="flex items-center gap-1 rounded-full border bg-card/60 p-1">
+          <ul data-tour="main-nav" className="flex items-center gap-1 rounded-full border bg-card/60 p-1">
             {NAV_ITEMS.filter((i) => i.href !== "/profile").map(({ href, label, icon: Icon }) => {
               const active = isActive(pathname, href);
               return (
@@ -205,7 +210,7 @@ export function Navbar({ pathname }: { pathname: string }) {
           </ul>
         </nav>
 
-        <div className="ml-auto flex items-center gap-1 lg:ml-0">
+        <div data-tour="quick-controls" className="ml-auto flex items-center gap-1 lg:ml-0">
           <TodayButton />
           <SoundToggle />
           <ThemeToggle />
@@ -221,7 +226,7 @@ export function Navbar({ pathname }: { pathname: string }) {
 export function BottomNav({ pathname }: { pathname: string }) {
   return (
     <nav aria-label="Main" className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t bg-background/85 backdrop-blur-xl lg:hidden">
-      <ul className="mx-auto grid max-w-lg grid-cols-5">
+      <ul data-tour="main-nav" className="mx-auto grid max-w-lg grid-cols-5">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (

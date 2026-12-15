@@ -59,7 +59,7 @@ export function Dashboard() {
       </header>
 
       {/* Today's workout */}
-      <section aria-labelledby="today-title" className="overflow-hidden rounded-[2rem] border bg-card">
+      <section data-tour="today" aria-labelledby="today-title" className="overflow-hidden rounded-[2rem] border bg-card">
         <div className="grid md:grid-cols-[1.1fr_1fr]">
           <ActivityArt id={w.activityId} name={w.title} animate size="lg" className="md:aspect-auto md:h-full" />
           <div className="flex flex-col p-5 sm:p-6">
@@ -95,7 +95,7 @@ export function Dashboard() {
       </section>
 
       {/* Key numbers */}
-      <section aria-label="Your stats" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section data-tour="stats" aria-label="Your stats" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile icon={Trophy} label="Workouts completed" value={stats.totalWorkouts} />
         <StatTile icon={Timer} label="Active minutes" value={stats.totalMinutes} unit="min" />
         <StatTile

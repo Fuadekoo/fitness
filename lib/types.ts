@@ -90,6 +90,14 @@ export interface InstallPromptState {
   installedAt: string | null;
 }
 
+/** fitflow_tour: the in-app guided tour */
+export type TourStatus = "new" | "active" | "done" | "skipped";
+export interface TourState {
+  status: TourStatus;
+  /** Current step while active */
+  step: number;
+}
+
 export type ExerciseMode = "time" | "reps";
 
 export type PoseId =

@@ -16,6 +16,8 @@ import type {
   ProgressState,
   SoundSettings,
   ThemeMode,
+  TourState,
+  TourStatus,
   UserProfile,
   Weekday,
   WorkoutRecord,
@@ -30,6 +32,7 @@ export const STORAGE_KEYS = {
   sound: "fitflow_sound_settings",
   install: "fitflow_installed_prompt",
   theme: "fitflow_theme",
+  tour: "fitflow_tour",
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
@@ -109,6 +112,8 @@ export const DEFAULT_PROGRESS: ProgressState = { unlockedAchievements: [], bestS
 export const DEFAULT_SOUND: SoundSettings = { enabled: true, volume: 0.6 };
 export const DEFAULT_INSTALL: InstallPromptState = { dismissedAt: null, installedAt: null };
 export const DEFAULT_THEME: ThemeMode = "dark";
+export const DEFAULT_TOUR: TourState = { status: "new", step: 0 };
+const TOUR_STATUSES: readonly TourStatus[] = ["new", "active", "done", "skipped"];
 
 // ---------- sanitizers ----------
 
@@ -194,6 +199,14 @@ const sanitizeInstall: Sanitizer<InstallPromptState> = (raw) => {
   return { dismissedAt: isoOrNull(raw.dismissedAt), installedAt: isoOrNull(raw.installedAt) };
 };
 
+const sanitizeTour: Sanitizer<TourState> = (raw) => {
+  if (!isObj(raw)) return DEFAULT_TOUR;
+  return {
+    status: oneOf(TOUR_STATUSES)(raw.status) ? raw.status : "new",
+    step: Math.round(num(raw.step, 0, 0, 50)),
+  };
+};
+
 const sanitizeTheme: Sanitizer<ThemeMode> = (raw) => (oneOf(THEMES)(raw) ? raw : DEFAULT_THEME);
 
 export interface StorageSchema {
@@ -205,6 +218,7 @@ export interface StorageSchema {
   [STORAGE_KEYS.sound]: SoundSettings;
   [STORAGE_KEYS.install]: InstallPromptState;
   [STORAGE_KEYS.theme]: ThemeMode;
+  [STORAGE_KEYS.tour]: TourState;
 }
 
 const SANITIZERS: { [K in StorageKey]: Sanitizer<StorageSchema[K]> } = {
@@ -216,6 +230,7 @@ const SANITIZERS: { [K in StorageKey]: Sanitizer<StorageSchema[K]> } = {
   [STORAGE_KEYS.sound]: sanitizeSound,
   [STORAGE_KEYS.install]: sanitizeInstall,
   [STORAGE_KEYS.theme]: sanitizeTheme,
+  [STORAGE_KEYS.tour]: sanitizeTour,
 };
 
 // ---------- low-level access ----------

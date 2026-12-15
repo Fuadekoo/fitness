@@ -139,3 +139,12 @@ export async function promptInstall(): Promise<"accepted" | "dismissed" | "unava
   recompute();
   return choice.outcome;
 }
+
+/**
+ * True when we know the app is installed: running standalone, the browser fired
+ * `appinstalled` this session, or it fired earlier and the browser no longer
+ * offers an install prompt (which it would if the app had been removed).
+ */
+export function isAppInstalled(state: InstallSnapshot, installedAt: string | null): boolean {
+  return state.standalone || state.installedThisSession || (installedAt !== null && !state.canPrompt);
+}

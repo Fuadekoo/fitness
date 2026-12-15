@@ -7,6 +7,7 @@ import { STORAGE_KEYS } from "@/lib/storage";
 import { applyTheme } from "@/lib/theme";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { InstallPrompt } from "./install-prompt";
 
 function useServiceWorker() {
   useEffect(() => {
@@ -39,6 +40,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <TooltipProvider delay={300}>
       {children}
+      <InstallPrompt />
       <Toaster position="top-center" offset={{ top: "max(1rem, env(safe-area-inset-top))" }} />
     </TooltipProvider>
   );

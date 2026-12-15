@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useInstallState } from "@/hooks/use-install";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { promptInstall } from "@/lib/pwa";
+import { promptInstall, type Platform } from "@/lib/pwa";
 import { playSound } from "@/lib/sound";
 import { STORAGE_KEYS } from "@/lib/storage";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,56 @@ function Step({ n, children }: { n: number; children: React.ReactNode }) {
       </span>
       <span className="pt-0.5 text-sm text-muted-foreground">{children}</span>
     </li>
+  );
+}
+
+/** How to install on this platform when the browser has no install prompt we can trigger. */
+export function InstallSteps({ platform, iosNonSafari }: { platform: Platform; iosNonSafari: boolean }) {
+  if (platform === "ios") {
+    return iosNonSafari ? (
+      <p className="text-sm text-muted-foreground">
+        On iPhone and iPad, installing works from <strong className="text-foreground">Safari</strong>. Open this page in
+        Safari, then tap Share → Add to Home Screen.
+      </p>
+    ) : (
+      <ol className="flex flex-col gap-2.5">
+        <Step n={1}>
+          Tap the <Share className="inline size-4 align-text-bottom text-foreground" aria-label="Share" /> Share button
+          in Safari&apos;s toolbar.
+        </Step>
+        <Step n={2}>
+          Scroll and choose <SquarePlus className="inline size-4 align-text-bottom text-foreground" aria-hidden />{" "}
+          <strong className="text-foreground">Add to Home Screen</strong>.
+        </Step>
+        <Step n={3}>
+          Tap <strong className="text-foreground">Add</strong>. Landmark appears on your home screen.
+        </Step>
+      </ol>
+    );
+  }
+  if (platform === "android") {
+    return (
+      <ol className="flex flex-col gap-2.5">
+        <Step n={1}>
+          Open your browser menu{" "}
+          <EllipsisVertical className="inline size-4 align-text-bottom text-foreground" aria-label="menu" />.
+        </Step>
+        <Step n={2}>
+          Choose <strong className="text-foreground">Install app</strong> or{" "}
+          <strong className="text-foreground">Add to Home screen</strong>.
+        </Step>
+        <Step n={3}>Confirm, then launch Landmark from your home screen.</Step>
+      </ol>
+    );
+  }
+  return (
+    <p className="flex items-start gap-2 text-sm text-muted-foreground">
+      <Monitor className="mt-0.5 size-5 shrink-0" aria-hidden />
+      <span>
+        In Chrome or Edge, use the install icon in the address bar. Other browsers may not support installing; you can
+        keep using Landmark right here.
+      </span>
+    </p>
   );
 }
 
@@ -84,51 +134,8 @@ export function InstallCard({ className, compact = false }: { className?: string
         )}
       </div>
     );
-  } else if (state.platform === "ios") {
-    body = state.iosNonSafari ? (
-      <p className="text-sm text-muted-foreground">
-        On iPhone and iPad, installing works from <strong className="text-foreground">Safari</strong>. Open this page in
-        Safari, then tap Share → Add to Home Screen.
-      </p>
-    ) : (
-      <ol className="flex flex-col gap-2.5">
-        <Step n={1}>
-          Tap the <Share className="inline size-4 align-text-bottom text-foreground" aria-label="Share" /> Share button
-          in Safari&apos;s toolbar.
-        </Step>
-        <Step n={2}>
-          Scroll and choose <SquarePlus className="inline size-4 align-text-bottom text-foreground" aria-hidden />{" "}
-          <strong className="text-foreground">Add to Home Screen</strong>.
-        </Step>
-        <Step n={3}>
-          Tap <strong className="text-foreground">Add</strong>. Landmark appears on your home screen.
-        </Step>
-      </ol>
-    );
-  } else if (state.platform === "android") {
-    body = (
-      <ol className="flex flex-col gap-2.5">
-        <Step n={1}>
-          Open your browser menu{" "}
-          <EllipsisVertical className="inline size-4 align-text-bottom text-foreground" aria-label="menu" />.
-        </Step>
-        <Step n={2}>
-          Choose <strong className="text-foreground">Install app</strong> or{" "}
-          <strong className="text-foreground">Add to Home screen</strong>.
-        </Step>
-        <Step n={3}>Confirm, then launch Landmark from your home screen.</Step>
-      </ol>
-    );
   } else {
-    body = (
-      <p className="flex items-start gap-2 text-sm text-muted-foreground">
-        <Monitor className="mt-0.5 size-5 shrink-0" aria-hidden />
-        <span>
-          In Chrome or Edge, use the install icon in the address bar. Other browsers may not support installing; you can
-          keep using Landmark right here.
-        </span>
-      </p>
-    );
+    body = <InstallSteps platform={state.platform} iosNonSafari={state.iosNonSafari} />;
   }
 
   return (
