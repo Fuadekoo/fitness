@@ -109,6 +109,16 @@ function layout(box: Box | null, cardH: number) {
   return { spot: box, card: { top: vh - cardH - EDGE, left: (vw - width) / 2, width } };
 }
 
+/** Keep the highlight ring on screen, e.g. for the tab bar pinned to the bottom edge. */
+function clampToScreen(box: Box): Box {
+  const inset = PAD + 2;
+  const top = Math.max(box.top, inset);
+  const bottom = Math.min(box.top + box.height, window.innerHeight - inset);
+  const left = Math.max(box.left, inset);
+  const right = Math.min(box.left + box.width, window.innerWidth - inset);
+  return { top, left, height: Math.max(0, bottom - top), width: Math.max(0, right - left) };
+}
+
 function TourOffer({ name, onStart, onSkip }: { name: string; onStart: () => void; onSkip: () => void }) {
   return (
     <Dialog open onOpenChange={(open) => !open && onSkip()}>
@@ -307,7 +317,7 @@ function TourStepper({
   }, [index, onNext, onBack, onSkip]);
 
   const placed = visible ? layout(box, cardSize.height) : null;
-  const spot = placed?.spot ?? null;
+  const spot = placed?.spot ? clampToScreen(placed.spot) : null;
   const place = placed?.card ?? null;
   const last = index === TOUR_STEPS.length - 1;
   const Icon = step.icon;

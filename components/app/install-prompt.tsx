@@ -2,7 +2,7 @@
 
 import { CheckCircle2, Download, Loader2, Smartphone, WifiOff, X, Zap } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useInstallState } from "@/hooks/use-install";
@@ -44,6 +44,7 @@ export function InstallPrompt() {
   const [tour] = useLocalStorage(STORAGE_KEYS.tour);
   const [open, setOpen] = useState(false);
   const [phase, setPhase] = useState<"idle" | "prompting" | "accepted">("idle");
+  const primaryRef = useRef<HTMLButtonElement>(null);
 
   const installed = isAppInstalled(state, install.installedAt);
   const quiet = QUIET_ROUTES.some((r) => pathname.startsWith(r)) || tour.status === "active";
@@ -98,6 +99,7 @@ export function InstallPrompt() {
     <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
       <DialogContent
         showCloseButton={false}
+        initialFocus={primaryRef}
         className="top-auto bottom-0 left-0 w-full max-w-full translate-x-0 translate-y-0 gap-0 overflow-hidden rounded-t-[2rem] rounded-b-none p-0 pb-[env(safe-area-inset-bottom)] max-sm:data-open:slide-in-from-bottom-10 max-sm:data-open:zoom-in-100 sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[2rem] sm:pb-0"
       >
         <div className="dark relative overflow-hidden bg-[#0b0b0b] px-6 pt-8 pb-6 text-white">
@@ -151,7 +153,7 @@ export function InstallPrompt() {
           )}
 
           {success ? (
-            <Button size="xl" className="w-full" onClick={() => setOpen(false)}>
+            <Button ref={primaryRef} size="xl" className="w-full" onClick={() => setOpen(false)}>
               Done
             </Button>
           ) : phase === "accepted" ? (
@@ -161,7 +163,7 @@ export function InstallPrompt() {
             </p>
           ) : state.canPrompt ? (
             <div className="flex flex-col gap-2">
-              <Button size="xl" className="w-full" onClick={onInstall} disabled={phase === "prompting"}>
+              <Button ref={primaryRef} size="xl" className="w-full" onClick={onInstall} disabled={phase === "prompting"}>
                 {phase === "prompting" ? <Loader2 className="animate-spin" /> : <Download />}
                 Install app
               </Button>
@@ -175,7 +177,7 @@ export function InstallPrompt() {
                 <p className="mb-3 text-xs font-semibold tracking-widest text-lime-ink uppercase">How to install</p>
                 <InstallSteps platform={state.platform} iosNonSafari={state.iosNonSafari} />
               </div>
-              <Button variant="outline" size="xl" className="w-full" onClick={close}>
+              <Button ref={primaryRef} variant="outline" size="xl" className="w-full" onClick={close}>
                 Not now
               </Button>
             </div>
