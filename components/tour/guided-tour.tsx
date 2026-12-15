@@ -6,10 +6,11 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
-import { BRAND, LogoMark } from "@/components/app/logo";
+import { LogoMark } from "@/components/app/logo";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useFitnessData } from "@/hooks/use-fitness-data";
+import { useI18n } from "@/hooks/use-i18n";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { markOverlay, otherOverlayOpen } from "@/lib/overlays";
 import { todaysRecommendation } from "@/lib/recommend";
@@ -120,8 +121,11 @@ function clampToScreen(box: Box): Box {
 }
 
 function TourOffer({ name, onStart, onSkip }: { name: string; onStart: () => void; onSkip: () => void }) {
+  const { t } = useI18n();
+  const [titleBefore, titleAfter = ""] = t("tour.offer.title").split("{name}");
+  // A real choice is required: a stray tap outside or Escape must not count as "skip".
   return (
-    <Dialog open onOpenChange={(open) => !open && onSkip()}>
+    <Dialog open disablePointerDismissal onOpenChange={() => {}}>
       <DialogContent showCloseButton={false} className="gap-0 overflow-hidden rounded-[2rem] p-0 sm:max-w-md">
         <div className="dark relative overflow-hidden bg-[#0b0b0b] px-6 pt-8 pb-7 text-center text-white">
           <div
@@ -130,12 +134,14 @@ function TourOffer({ name, onStart, onSkip }: { name: string; onStart: () => voi
           />
           <div className="relative flex flex-col items-center">
             <LogoMark className="size-16 shadow-[0_16px_36px_-12px_var(--lime)]" />
-            <p className="mt-5 text-[0.65rem] font-semibold tracking-[0.3em] text-lime uppercase">{BRAND.name}</p>
+            <p className="mt-5 text-[0.65rem] font-semibold tracking-[0.3em] text-lime uppercase">{t("common.appName")}</p>
             <DialogTitle className="mt-1 font-display text-4xl leading-[0.95] font-extrabold uppercase italic">
-              Welcome, <span className="text-lime">{name}</span>
+              {titleBefore}
+              <span className="text-lime">{name}</span>
+              {titleAfter}
             </DialogTitle>
             <DialogDescription className="mt-3 max-w-xs text-sm text-white/70">
-              Want a quick guided tour? We&apos;ll show you around the whole app in about a minute.
+              {t("tour.offer.description")}
             </DialogDescription>
           </div>
         </div>
@@ -143,22 +149,22 @@ function TourOffer({ name, onStart, onSkip }: { name: string; onStart: () => voi
           <ul className="mb-1 grid grid-cols-3 gap-2 text-center text-xs text-muted-foreground">
             <li className="rounded-2xl bg-muted/60 px-2 py-3">
               <Play className="mx-auto mb-1.5 size-4 text-lime-ink" aria-hidden />
-              Workouts
+              {t("tour.offer.workouts")}
             </li>
             <li className="rounded-2xl bg-muted/60 px-2 py-3">
               <Compass className="mx-auto mb-1.5 size-4 text-lime-ink" aria-hidden />
-              Sports
+              {t("tour.offer.sports")}
             </li>
             <li className="rounded-2xl bg-muted/60 px-2 py-3">
               <MapIcon className="mx-auto mb-1.5 size-4 text-lime-ink" aria-hidden />
-              Progress
+              {t("tour.offer.progress")}
             </li>
           </ul>
           <Button size="xl" className="w-full" onClick={onStart} autoFocus>
-            Yes, show me around <ArrowRight />
+            {t("tour.offer.start")} <ArrowRight />
           </Button>
           <Button variant="ghost" size="pill" className="w-full" onClick={onSkip}>
-            Skip, I&apos;ll explore myself
+            {t("tour.offer.skip")}
           </Button>
         </div>
       </DialogContent>
@@ -168,7 +174,9 @@ function TourOffer({ name, onStart, onSkip }: { name: string; onStart: () => voi
 
 function TourFinish({ name, onClose }: { name: string; onClose: () => void }) {
   const { prefs, history } = useFitnessData();
+  const { t, c } = useI18n();
   const rec = useMemo(() => todaysRecommendation(prefs, history), [prefs, history]);
+  const [titleBefore, titleAfter = ""] = t("tour.finish.title").split("{name}");
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent showCloseButton={false} className="gap-0 overflow-hidden rounded-[2rem] p-0 sm:max-w-md">
@@ -177,11 +185,12 @@ function TourFinish({ name, onClose }: { name: string; onClose: () => void }) {
             <PartyPopper className="size-8" aria-hidden />
           </span>
           <DialogTitle className="mt-5 font-display text-4xl leading-[0.95] font-extrabold uppercase italic">
-            You&apos;re all set, <span className="text-lime-ink">{name}</span>
+            {titleBefore}
+            <span className="text-lime-ink">{name}</span>
+            {titleAfter}
           </DialogTitle>
           <DialogDescription className="mt-3 max-w-xs text-sm">
-            That&apos;s the whole app. Your first step: today&apos;s {rec.workout.title}. You can replay this tour from
-            Settings any time.
+            {t("tour.finish.body", { workout: c.workout(rec.workout).title })}
           </DialogDescription>
         </div>
         <div className="flex flex-col gap-2 p-6">
@@ -193,10 +202,10 @@ function TourFinish({ name, onClose }: { name: string; onClose: () => void }) {
             }}
             className={cn(buttonVariants({ size: "xl" }), "w-full")}
           >
-            <Play className="fill-current" /> Start today&apos;s workout
+            <Play className="fill-current" /> {t("tour.finish.startToday")}
           </Link>
           <Button variant="ghost" size="pill" className="w-full" onClick={onClose}>
-            I&apos;ll look around first
+            {t("tour.finish.later")}
           </Button>
         </div>
       </DialogContent>
@@ -216,6 +225,7 @@ function TourStepper({
   onSkip: () => void;
 }) {
   const pathname = usePathname();
+  const { t } = useI18n();
   const step = TOUR_STEPS[index];
   const onPage = pathname === step.route;
   const cardRef = useRef<HTMLDivElement>(null);
@@ -359,22 +369,22 @@ function TourStepper({
             <Icon className="size-5" aria-hidden />
           </span>
           <p className="text-xs font-semibold tracking-widest text-lime-ink uppercase">
-            Step {index + 1} of {TOUR_STEPS.length}
+            {t("tour.stepper.stepOf", { current: index + 1, total: TOUR_STEPS.length })}
           </p>
           <button
             type="button"
             onClick={onSkip}
             className="ml-auto flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
           >
-            Skip tour <X className="size-3.5" aria-hidden />
+            {t("tour.stepper.skipTour")} <X className="size-3.5" aria-hidden />
           </button>
         </div>
 
         <h2 id="tour-title" className="mt-4 font-display text-[1.7rem] leading-none font-extrabold uppercase italic">
-          {step.title}
+          {t(step.titleKey)}
         </h2>
         <p id="tour-body" className="mt-2 text-sm text-muted-foreground">
-          {step.body}
+          {t(step.bodyKey)}
         </p>
 
         <div className="mt-4 flex gap-1" aria-hidden>
@@ -391,10 +401,10 @@ function TourStepper({
 
         <div className="mt-5 flex items-center justify-between gap-2">
           <Button variant="ghost" size="pill" onClick={onBack} disabled={index === 0}>
-            <ArrowLeft /> Back
+            <ArrowLeft /> {t("common.back")}
           </Button>
           <Button ref={nextRef} size="pill" onClick={onNext}>
-            {last ? "Finish" : "Next"} {!last && <ArrowRight />}
+            {last ? t("common.finish") : t("common.next")} {!last && <ArrowRight />}
           </Button>
         </div>
       </div>
@@ -412,6 +422,7 @@ export function GuidedTour() {
   const pathname = usePathname();
   const [tour, setTour, ready] = useLocalStorage(STORAGE_KEYS.tour);
   const [user] = useLocalStorage(STORAGE_KEYS.user);
+  const { t } = useI18n();
   const [offer, setOffer] = useState(false);
   const [finished, setFinished] = useState(false);
 
@@ -461,8 +472,8 @@ export function GuidedTour() {
   function skip(fromOffer: boolean) {
     setOffer(false);
     setTour({ status: "skipped", step: 0 });
-    toast(fromOffer ? "No problem, explore at your own pace." : "Tour closed.", {
-      description: "You can replay the tour any time from Settings.",
+    toast(fromOffer ? t("tour.toast.skippedOffer") : t("tour.toast.closed"), {
+      description: t("tour.toast.replay"),
     });
   }
 

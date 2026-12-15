@@ -27,10 +27,9 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useCloseOnHide } from "@/hooks/use-close-on-hide";
+import { useI18n } from "@/hooks/use-i18n";
 import { Input } from "@/components/ui/input";
 import { useFitnessData } from "@/hooks/use-fitness-data";
-import { activityName } from "@/lib/data/activities";
-import { goalLabel, LEVEL_INFO, WEEKDAY_LABELS } from "@/lib/data/catalog";
 import { playSound } from "@/lib/sound";
 import type { Preferences } from "@/lib/types";
 import { cleanName, NAME_MAX, validateName } from "@/lib/validation";
@@ -38,30 +37,16 @@ import { DataSettings, SoundSettings, ThemeSettings } from "./settings-sections"
 
 type Section = "name" | "goals" | "sports" | "level" | "availability";
 
-const DESCRIPTIONS: Record<Section, string> = {
-  name: "This is how Landmark greets you.",
-  goals: "Pick as many as you like.",
-  sports: "Your favorites shape your recommendations.",
-  level: "We use this to match workout difficulty.",
-  availability: "We plan your week around these days.",
-};
-
-const TITLES: Record<Section, string> = {
-  name: "Edit name",
-  goals: "Fitness goals",
-  sports: "Sports & activities",
-  level: "Fitness level",
-  availability: "Weekly availability",
-};
 
 function Row({ label, onEdit, children }: { label: string; onEdit: () => void; children: React.ReactNode }) {
+  const { t } = useI18n();
   return (
     <div className="flex items-start gap-4 p-5">
       <div className="min-w-0 flex-1">
         <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">{label}</p>
         <div className="mt-2">{children}</div>
       </div>
-      <Button variant="ghost" size="icon-lg" className="rounded-full" onClick={onEdit} aria-label={`Edit ${label.toLowerCase()}`}>
+      <Button variant="ghost" size="icon-lg" className="rounded-full" onClick={onEdit} aria-label={t("profile.editLabel", { label: label.toLowerCase() })}>
         <Pencil />
       </Button>
     </div>
@@ -76,12 +61,13 @@ function EditForm({
   section: Section;
   onClose: () => void;
 }) {
+  const { t, locale } = useI18n();
   const { user, setUser, prefs, setPrefs } = useFitnessData();
   const [draft, setDraft] = useState<Preferences>(prefs);
   const [name, setName] = useState(user?.name ?? "");
   const [touched, setTouched] = useState(false);
   const nameId = useId();
-  const nameError = validateName(name);
+  const nameError = validateName(name, locale);
 
   const valid =
     section === "name"
@@ -100,7 +86,7 @@ function EditForm({
     if (section === "name" && user) setUser({ ...user, name: cleanName(name) });
     else setPrefs(draft);
     playSound("step");
-    toast.success("Profile updated");
+    toast.success(t("profile.updated"));
     onClose();
   };
 
@@ -114,13 +100,13 @@ function EditForm({
       className="flex min-h-0 flex-1 flex-col"
     >
       <DialogHeader className="p-6 pb-4">
-        <DialogTitle className="font-display text-3xl leading-none font-extrabold uppercase italic">{TITLES[section]}</DialogTitle>
-        <DialogDescription>{DESCRIPTIONS[section]}</DialogDescription>
+        <DialogTitle className="font-display text-3xl leading-none font-extrabold uppercase italic">{t(`profile.dialog.titles.${section}`)}</DialogTitle>
+        <DialogDescription>{t(`profile.dialog.descriptions.${section}`)}</DialogDescription>
       </DialogHeader>
       <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
         {section === "name" && (
           <div>
-            <Label htmlFor={nameId}>Your name</Label>
+            <Label htmlFor={nameId}>{t("profile.dialog.yourName")}</Label>
             <Input
               id={nameId}
               value={name}
@@ -141,9 +127,9 @@ function EditForm({
         )}
       </div>
       <DialogFooter className="m-0 flex-row rounded-b-3xl p-4 sm:p-5">
-        <DialogClose render={<Button type="button" variant="outline" size="xl" className="flex-1" />}>Cancel</DialogClose>
+        <DialogClose render={<Button type="button" variant="outline" size="xl" className="flex-1" />}>{t("common.cancel")}</DialogClose>
         <Button type="submit" size="xl" className="flex-1" disabled={section !== "name" && !valid}>
-          Save
+          {t("common.save")}
         </Button>
       </DialogFooter>
     </form>
@@ -151,6 +137,7 @@ function EditForm({
 }
 
 export function ProfileView() {
+  const { t, tn, formatDate, c } = useI18n();
   const { ready, user, prefs, stats } = useFitnessData();
   const [section, setSection] = useState<Section>("name");
   const [open, setOpen] = useState(false);
@@ -174,13 +161,13 @@ export function ProfileView() {
   return (
     <div className="flex flex-col gap-6 pb-6">
       <PageHeader
-        eyebrow="Profile"
-        title="You"
+        eyebrow={t("profile.eyebrow")}
+        title={t("profile.title")}
         action={
           <Link
             href="/settings"
             className="grid size-11 place-items-center rounded-full border hover:bg-muted lg:hidden"
-            aria-label="Settings"
+            aria-label={t("profile.settings")}
           >
             <Settings className="size-5" />
           </Link>
@@ -192,34 +179,34 @@ export function ProfileView() {
         <div className="min-w-0 flex-1">
           <h2 className="truncate font-display text-4xl leading-none font-extrabold uppercase italic">{user.name}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {prefs.level ? LEVEL_INFO[prefs.level].label : "No level set"} · {stats.totalWorkouts}{" "}
-            {stats.totalWorkouts === 1 ? "workout" : "workouts"} · {stats.totalMinutes} min
+            {prefs.level ? c.level(prefs.level).label : t("profile.noLevel")} · {tn("profile.workouts", stats.totalWorkouts)} ·{" "}
+            {t("profile.minutesShort", { count: stats.totalMinutes })}
           </p>
           {new Date(user.createdAt).getTime() > 0 && (
             <p className="text-xs text-muted-foreground">
-              Member since {new Date(user.createdAt).toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+              {t("profile.memberSince", { date: formatDate(new Date(user.createdAt),{ month: "long", year: "numeric" }) })}
             </p>
           )}
         </div>
-        <Button variant="outline" size="pill" onClick={() => setEditing("name")} aria-label="Edit name">
-          <Pencil /> <span className="hidden sm:inline">Edit</span>
+        <Button variant="outline" size="pill" onClick={() => setEditing("name")} aria-label={t("profile.editName")}>
+          <Pencil /> <span className="hidden sm:inline">{t("profile.edit")}</span>
         </Button>
       </section>
 
-      <section data-tour="profile-prefs" aria-label="Training preferences" className="divide-y rounded-[2rem] border bg-card">
-        <Row label="Fitness goals" onEdit={() => setEditing("goals")}>
+      <section data-tour="profile-prefs" aria-label={t("profile.trainingPreferences")} className="divide-y rounded-[2rem] border bg-card">
+        <Row label={t("profile.rows.goals")} onEdit={() => setEditing("goals")}>
           <ul className="flex flex-wrap gap-2">
             {prefs.goals.map((g) => {
               const Icon = GOAL_ICONS[g];
               return (
                 <li key={g} className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-sm">
-                  <Icon className="size-4 text-lime-ink" aria-hidden /> {goalLabel(g)}
+                  <Icon className="size-4 text-lime-ink" aria-hidden /> {c.goal(g).label}
                 </li>
               );
             })}
           </ul>
         </Row>
-        <Row label="Sports preferences" onEdit={() => setEditing("sports")}>
+        <Row label={t("profile.rows.sports")} onEdit={() => setEditing("sports")}>
           <ul className="flex flex-wrap gap-2">
             {prefs.sports.map((s) => {
               const Icon = ACTIVITY_ICONS[s];
@@ -229,23 +216,25 @@ export function ProfileView() {
                     href={`/explore/${s}`}
                     className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-sm hover:bg-accent"
                   >
-                    <Icon className="size-4 text-lime-ink" aria-hidden /> {activityName(s)}
+                    <Icon className="size-4 text-lime-ink" aria-hidden /> {c.activityName(s)}
                   </Link>
                 </li>
               );
             })}
           </ul>
         </Row>
-        <Row label="Fitness level" onEdit={() => setEditing("level")}>
-          <p className="font-display text-2xl font-bold uppercase italic">{prefs.level ? LEVEL_INFO[prefs.level].label : "—"}</p>
-          {prefs.level && <p className="text-sm text-muted-foreground">{LEVEL_INFO[prefs.level].description}</p>}
+        <Row label={t("profile.rows.level")} onEdit={() => setEditing("level")}>
+          <p className="font-display text-2xl font-bold uppercase italic">{prefs.level ? c.level(prefs.level).label : "—"}</p>
+          {prefs.level && <p className="text-sm text-muted-foreground">{c.level(prefs.level).description}</p>}
         </Row>
-        <Row label="Weekly availability" onEdit={() => setEditing("availability")}>
+        <Row label={t("profile.rows.availability")} onEdit={() => setEditing("availability")}>
           <p className="font-semibold">
-            {prefs.daysPerWeek} {prefs.daysPerWeek === 1 ? "day" : "days"} a week · {prefs.minutesPerSession} min per session
+            {tn("profile.daysPerWeek", prefs.daysPerWeek)} · {t("profile.minPerSession", { count: prefs.minutesPerSession })}
           </p>
           <p className="text-sm text-muted-foreground">
-            {prefs.preferredDays.length ? prefs.preferredDays.map((d) => WEEKDAY_LABELS[d].long).join(", ") : "No days chosen"}
+            {prefs.preferredDays.length
+              ? prefs.preferredDays.map((d) => c.weekday(d).long).join(t("profile.listSeparator"))
+              : t("profile.noDays")}
           </p>
         </Row>
       </section>
@@ -258,7 +247,7 @@ export function ProfileView() {
 
       <Link href="/settings" className="flex items-center justify-between rounded-3xl border bg-card p-5 hover:bg-muted">
         <span className="flex items-center gap-3 font-semibold">
-          <Settings className="size-5 text-lime-ink" aria-hidden /> All settings: install app, share, about
+          <Settings className="size-5 text-lime-ink" aria-hidden /> {t("profile.allSettings")}
         </span>
         <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
       </Link>

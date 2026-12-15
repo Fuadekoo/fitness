@@ -8,6 +8,8 @@
  */
 import type {
   ActivityId,
+  DemoMode,
+  Locale,
   FitnessLevel,
   GoalId,
   InstallPromptState,
@@ -33,6 +35,8 @@ export const STORAGE_KEYS = {
   install: "fitflow_installed_prompt",
   theme: "fitflow_theme",
   tour: "fitflow_tour",
+  language: "fitflow_language",
+  demoMode: "fitflow_demo_mode",
 } as const;
 
 export type StorageKey = (typeof STORAGE_KEYS)[keyof typeof STORAGE_KEYS];
@@ -113,6 +117,10 @@ export const DEFAULT_SOUND: SoundSettings = { enabled: true, volume: 0.6 };
 export const DEFAULT_INSTALL: InstallPromptState = { dismissedAt: null, installedAt: null };
 export const DEFAULT_THEME: ThemeMode = "dark";
 export const DEFAULT_TOUR: TourState = { status: "new", step: 0 };
+export const DEFAULT_LOCALE: Locale = "en";
+const LOCALE_IDS: readonly Locale[] = ["en", "am"];
+export const DEFAULT_DEMO_MODE: DemoMode = "auto";
+const DEMO_MODES: readonly DemoMode[] = ["auto", "video", "animation"];
 const TOUR_STATUSES: readonly TourStatus[] = ["new", "active", "done", "skipped"];
 
 // ---------- sanitizers ----------
@@ -207,6 +215,9 @@ const sanitizeTour: Sanitizer<TourState> = (raw) => {
   };
 };
 
+const sanitizeLocale: Sanitizer<Locale> = (raw) => (oneOf(LOCALE_IDS)(raw) ? raw : DEFAULT_LOCALE);
+const sanitizeDemoMode: Sanitizer<DemoMode> = (raw) => (oneOf(DEMO_MODES)(raw) ? raw : DEFAULT_DEMO_MODE);
+
 const sanitizeTheme: Sanitizer<ThemeMode> = (raw) => (oneOf(THEMES)(raw) ? raw : DEFAULT_THEME);
 
 export interface StorageSchema {
@@ -219,6 +230,8 @@ export interface StorageSchema {
   [STORAGE_KEYS.install]: InstallPromptState;
   [STORAGE_KEYS.theme]: ThemeMode;
   [STORAGE_KEYS.tour]: TourState;
+  [STORAGE_KEYS.language]: Locale;
+  [STORAGE_KEYS.demoMode]: DemoMode;
 }
 
 const SANITIZERS: { [K in StorageKey]: Sanitizer<StorageSchema[K]> } = {
@@ -231,6 +244,8 @@ const SANITIZERS: { [K in StorageKey]: Sanitizer<StorageSchema[K]> } = {
   [STORAGE_KEYS.install]: sanitizeInstall,
   [STORAGE_KEYS.theme]: sanitizeTheme,
   [STORAGE_KEYS.tour]: sanitizeTour,
+  [STORAGE_KEYS.language]: sanitizeLocale,
+  [STORAGE_KEYS.demoMode]: sanitizeDemoMode,
 };
 
 // ---------- low-level access ----------

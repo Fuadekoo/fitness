@@ -1,3 +1,6 @@
+"use client";
+
+import { useI18n } from "@/hooks/use-i18n";
 import { cn } from "@/lib/utils";
 
 export const BRAND = {
@@ -20,6 +23,7 @@ export function LogoMark({ className }: { className?: string }) {
 
 /** Full lockup: mark + two-line wordmark. `compact` shows the mark and "LANDMARK" only. */
 export function Logo({ className, compact = false }: { className?: string; compact?: boolean }) {
+  const { t } = useI18n();
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <LogoMark />
@@ -33,7 +37,7 @@ export function Logo({ className, compact = false }: { className?: string; compa
           </span>
         )}
       </span>
-      <span className="sr-only">{BRAND.name}</span>
+      <span className="sr-only">{t("common.appName")}</span>
     </span>
   );
 }

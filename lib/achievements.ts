@@ -1,4 +1,6 @@
+import { translate, type MessageKey } from "./i18n/translate";
 import type { Stats } from "./progress";
+import type { Locale } from "./types";
 
 export interface Achievement {
   id: string;
@@ -26,4 +28,18 @@ export const ACHIEVEMENTS: Achievement[] = [
 export function newlyUnlocked(stats: Stats, unlocked: string[]): Achievement[] {
   const have = new Set(unlocked);
   return ACHIEVEMENTS.filter((a) => !have.has(a.id) && a.test(stats));
+}
+
+/** A copy of the achievement with its title and description in `locale`. */
+export function localizeAchievement<T extends Pick<Achievement, "id" | "title" | "description">>(a: T, locale: Locale = "en"): T {
+  if (locale === "en") return a;
+  const base = `progress.achievements.${a.id}`;
+  const title = translate(locale, `${base}.title` as MessageKey);
+  const description = translate(locale, `${base}.description` as MessageKey);
+  // translate() returns the key itself for an unknown id; keep the English text then.
+  return {
+    ...a,
+    title: title.startsWith(base) ? a.title : title,
+    description: description.startsWith(base) ? a.description : description,
+  };
 }

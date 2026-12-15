@@ -20,8 +20,8 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCloseOnHide } from "@/hooks/use-close-on-hide";
 import { useFitnessData } from "@/hooks/use-fitness-data";
-import { ACHIEVEMENTS } from "@/lib/achievements";
-import { activityName } from "@/lib/data/activities";
+import { useI18n, type I18n } from "@/hooks/use-i18n";
+import { ACHIEVEMENTS, localizeAchievement } from "@/lib/achievements";
 import { formatDuration } from "@/lib/dates";
 import { deleteRecord } from "@/lib/history";
 import { monthCount, monthlyTotals, weeklyTotals, weekSeries } from "@/lib/progress";
@@ -32,16 +32,12 @@ import { SimpleBarChart } from "./bar-chart";
 import { ProgressRing, StatTile } from "./stat-tile";
 
 type Range = "week" | "weeks" | "months";
-const RANGES: { id: Range; label: string }[] = [
-  { id: "week", label: "This week" },
-  { id: "weeks", label: "8 weeks" },
-  { id: "months", label: "6 months" },
-];
+const RANGES: Range[] = ["week", "weeks", "months"];
 
-function groupByDate(history: WorkoutRecord[]) {
+function groupByDate(history: WorkoutRecord[], formatDate: I18n["formatDate"]) {
   const groups: { label: string; items: WorkoutRecord[] }[] = [];
   for (const r of history) {
-    const label = new Date(r.completedAt).toLocaleDateString(undefined, {
+    const label = formatDate(new Date(r.completedAt), {
       weekday: "long",
       month: "long",
       day: "numeric",
@@ -56,6 +52,7 @@ function groupByDate(history: WorkoutRecord[]) {
 
 export function ProgressView() {
   const { ready, history, stats, progress } = useFitnessData();
+  const { t, tn, locale, formatDate, formatTime, c } = useI18n();
   const [range, setRange] = useState<Range>("week");
   const [toDelete, setToDelete] = useState<WorkoutRecord | null>(null);
   useCloseOnHide(() => setToDelete(null));
@@ -64,31 +61,36 @@ export function ProgressView() {
   const chart = useMemo(() => {
     if (range === "week") {
       return {
-        title: "Active minutes per day this week",
-        unit: "min",
-        data: weekSeries(history).map((d) => ({
+        title: t("progress.chart.weekTitle"),
+        unit: t("common.min"),
+        data: weekSeries(history, undefined, locale).map((d) => ({
           label: d.label,
           value: d.minutes,
           highlight: d.isToday,
-          detail: new Date(`${d.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }),
+          detail: formatDate(new Date(`${d.date}T12:00:00`), { weekday: "long", month: "short", day: "numeric" }),
         })),
       };
     }
     if (range === "weeks") {
-      const pts = weeklyTotals(history, 8);
+      const pts = weeklyTotals(history, 8, undefined, locale);
       return {
-        title: "Active minutes per week, last 8 weeks",
-        unit: "min",
-        data: pts.map((p, i) => ({ label: p.label, value: p.minutes, highlight: i === pts.length - 1, detail: `Week of ${p.label}` })),
+        title: t("progress.chart.weeksTitle"),
+        unit: t("common.min"),
+        data: pts.map((p, i) => ({
+          label: p.label,
+          value: p.minutes,
+          highlight: i === pts.length - 1,
+          detail: t("progress.chart.weekOf", { label: p.label }),
+        })),
       };
     }
-    const pts = monthlyTotals(history, 6);
+    const pts = monthlyTotals(history, 6, undefined, locale);
     return {
-      title: "Workouts per month, last 6 months",
-      unit: "workouts",
+      title: t("progress.chart.monthsTitle"),
+      unit: t("progress.chart.unitWorkouts"),
       data: pts.map((p, i) => ({ label: p.label, value: p.workouts, highlight: i === pts.length - 1 })),
     };
-  }, [range, history]);
+  }, [range, history, t, locale, formatDate]);
 
   if (!ready) {
     return (
@@ -102,47 +104,61 @@ export function ProgressView() {
 
   const fullRate = history.length ? Math.round((history.filter((r) => r.fullCompletion).length / history.length) * 100) : 0;
   const unlocked = new Set(progress.unlockedAchievements);
-  const groups = groupByDate(showAll ? history : history.slice(0, 15));
+  const groups = groupByDate(showAll ? history : history.slice(0, 15), formatDate);
 
   return (
     <div className="flex flex-col gap-6 pb-6">
-      <PageHeader eyebrow="Your journey" title="Progress" subtitle="Everything here comes from workouts you've completed." />
+      <PageHeader eyebrow={t("progress.eyebrow")} title={t("progress.title")} subtitle={t("progress.subtitle")} />
 
       {history.length === 0 && (
         <div className="flex flex-col items-center rounded-3xl border border-dashed p-8 text-center">
           <CircleDashed className="size-8 text-muted-foreground" aria-hidden />
-          <p className="mt-3 font-semibold">Your progress starts with one workout</p>
+          <p className="mt-3 font-semibold">{t("progress.empty.title")}</p>
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            Complete a guided session and your stats, charts and calendar will fill in automatically.
+            {t("progress.empty.body")}
           </p>
           <Link href="/dashboard" className={cn(buttonVariants({ size: "pill" }), "mt-4")}>
-            Go to today&apos;s workout
+            {t("progress.empty.cta")}
           </Link>
         </div>
       )}
 
-      <section aria-label="Totals" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile icon={Trophy} label="Completed workouts" value={stats.totalWorkouts} hint={`${monthCount(history)} this month`} />
-        <StatTile icon={Timer} label="Active minutes" value={stats.totalMinutes} unit="min" hint={`${stats.thisWeekMinutes} this week`} />
-        <StatTile icon={Flame} label="Current streak" value={stats.currentStreak} unit={stats.currentStreak === 1 ? "day" : "days"} />
+      <section aria-label={t("progress.totals")} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile
+          icon={Trophy}
+          label={t("progress.completedWorkouts")}
+          value={stats.totalWorkouts}
+          hint={t("progress.thisMonth", { count: monthCount(history) })} />
+        <StatTile
+          icon={Timer}
+          label={t("progress.activeMinutes")}
+          value={stats.totalMinutes}
+          unit={t("common.min")}
+          hint={t("progress.thisWeek", { count: stats.thisWeekMinutes })} />
+        <StatTile
+          icon={Flame}
+          label={t("progress.currentStreak")}
+          value={stats.currentStreak}
+          unit={tn("progress.unitDays", stats.currentStreak)}
+        />
         <StatTile
           icon={Medal}
-          label="Longest streak"
+          label={t("progress.longestStreak")}
           value={Math.max(stats.longestStreak, progress.bestStreak)}
-          unit={Math.max(stats.longestStreak, progress.bestStreak) === 1 ? "day" : "days"}
+          unit={tn("progress.unitDays", Math.max(stats.longestStreak, progress.bestStreak))}
         />
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
         <section data-tour="progress-chart" aria-labelledby="activity-title" className="rounded-3xl border bg-card p-5 sm:p-6">
           <h2 id="activity-title" className="font-semibold">
-            Activity
+            {t("progress.activity")}
           </h2>
           <Tabs value={range} onValueChange={(v) => setRange(v as Range)} className="mt-3 mb-14">
-            <TabsList aria-label="Time range" className="h-10! w-full rounded-full p-1">
+            <TabsList aria-label={t("progress.timeRange")} className="h-10! w-full rounded-full p-1">
               {RANGES.map((r) => (
-                <TabsTrigger key={r.id} value={r.id} className="rounded-full data-active:bg-background">
-                  {r.label}
+                <TabsTrigger key={r} value={r} className="rounded-full data-active:bg-background">
+                  {t(`progress.ranges.${r}`)}
                 </TabsTrigger>
               ))}
             </TabsList>
@@ -152,30 +168,30 @@ export function ProgressView() {
 
         <section aria-labelledby="goal-title" className="flex flex-col gap-4 rounded-3xl border bg-card p-5 sm:p-6">
           <h2 id="goal-title" className="font-semibold">
-            Goal completion
+            {t("progress.goalCompletion")}
           </h2>
           <div className="flex items-center gap-5">
-            <ProgressRing value={stats.weeklyGoalPct} label="Weekly goal completion" size={110}>
+            <ProgressRing value={stats.weeklyGoalPct} label={t("progress.weeklyGoalCompletion")} size={110}>
               <span className="font-display text-3xl leading-none font-extrabold">{stats.weeklyGoalPct}%</span>
             </ProgressRing>
             <div>
               <p className="flex items-center gap-1.5 text-sm font-semibold">
-                <Target className="size-4 text-lime-ink" aria-hidden /> Weekly goal
+                <Target className="size-4 text-lime-ink" aria-hidden /> {t("progress.weeklyGoal")}
               </p>
               <p className="mt-1 text-sm text-muted-foreground">
-                {stats.thisWeekDays} of {stats.weeklyGoal} training days this week
+                {t("progress.daysThisWeek", { done: stats.thisWeekDays, goal: stats.weeklyGoal })}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-5 border-t pt-4">
-            <ProgressRing value={fullRate} label="Workouts finished in full" size={110}>
+            <ProgressRing value={fullRate} label={t("progress.finishedInFull")} size={110}>
               <span className="font-display text-3xl leading-none font-extrabold">{fullRate}%</span>
             </ProgressRing>
             <div>
               <p className="flex items-center gap-1.5 text-sm font-semibold">
-                <CheckCircle2 className="size-4 text-lime-ink" aria-hidden /> Completion rate
+                <CheckCircle2 className="size-4 text-lime-ink" aria-hidden /> {t("progress.completionRate")}
               </p>
-              <p className="mt-1 text-sm text-muted-foreground">Workouts where you finished every exercise</p>
+              <p className="mt-1 text-sm text-muted-foreground">{t("progress.completionRateHint")}</p>
             </div>
           </div>
         </section>
@@ -184,7 +200,7 @@ export function ProgressView() {
       <div className="grid gap-6 lg:grid-cols-2">
         <section data-tour="progress-calendar" aria-labelledby="cal-title" className="rounded-3xl border bg-card p-5 sm:p-6">
           <h2 id="cal-title" className="mb-4 flex items-center gap-2 font-semibold">
-            <CalendarDays className="size-4 text-lime-ink" aria-hidden /> Calendar
+            <CalendarDays className="size-4 text-lime-ink" aria-hidden /> {t("progress.calendarTitle")}
           </h2>
           <ActivityCalendar history={history} />
         </section>
@@ -192,14 +208,15 @@ export function ProgressView() {
         <section aria-labelledby="ach-title" className="rounded-3xl border bg-card p-5 sm:p-6">
           <h2 id="ach-title" className="flex items-center justify-between font-semibold">
             <span className="flex items-center gap-2">
-              <Trophy className="size-4 text-lime-ink" aria-hidden /> Achievements
+              <Trophy className="size-4 text-lime-ink" aria-hidden /> {t("progress.achievementsTitle")}
             </span>
             <span className="text-xs font-normal text-muted-foreground">
               {unlocked.size}/{ACHIEVEMENTS.length}
             </span>
           </h2>
           <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {ACHIEVEMENTS.map((a) => {
+            {ACHIEVEMENTS.map((achievement) => {
+              const a = localizeAchievement(achievement, locale);
               const on = unlocked.has(a.id);
               return (
                 <li
@@ -218,7 +235,7 @@ export function ProgressView() {
                     <span className="block text-sm leading-tight font-semibold">{a.title}</span>
                     <span className="block text-[11px] leading-snug text-muted-foreground">{a.description}</span>
                   </span>
-                  <span className="sr-only">{on ? "Unlocked" : "Locked"}</span>
+                  <span className="sr-only">{on ? t("progress.unlocked") : t("progress.locked")}</span>
                 </li>
               );
             })}
@@ -228,11 +245,11 @@ export function ProgressView() {
 
       <section aria-labelledby="history-title">
         <h2 id="history-title" className="mb-3 font-display text-2xl font-bold uppercase italic">
-          Exercise history
+          {t("progress.history.title")}
         </h2>
         {history.length === 0 ? (
           <p className="rounded-3xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-            Completed workouts will be listed here.
+            {t("progress.history.empty")}
           </p>
         ) : (
           <div className="flex flex-col gap-5">
@@ -252,19 +269,20 @@ export function ProgressView() {
                       </span>
                       <div className="min-w-0 flex-1">
                         <Link href={`/workouts/${r.workoutId}`} className="block truncate font-semibold hover:underline">
-                          {r.workoutTitle}
+                          {c.workoutTitle(r.workoutId, r.workoutTitle)}
                         </Link>
                         <p className="text-xs text-muted-foreground">
-                          {activityName(r.activityId)} · {r.exercisesCompleted}/{r.totalExercises} exercises ·{" "}
-                          {new Date(r.completedAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
+                          {c.activityName(r.activityId)} ·{" "}
+                          {t("progress.history.exercises", { done: r.exercisesCompleted, total: r.totalExercises })} ·{" "}
+                          {formatTime(new Date(r.completedAt), { hour: "numeric", minute: "2-digit" })}
                         </p>
                       </div>
-                      <span className="text-sm font-semibold tabular-nums">{formatDuration(r.durationSec)}</span>
+                      <span className="text-sm font-semibold tabular-nums">{formatDuration(r.durationSec, locale)}</span>
                       <button
                         type="button"
                         onClick={() => setToDelete(r)}
                         className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-destructive"
-                        aria-label={`Delete ${r.workoutTitle} from history`}
+                        aria-label={t("progress.history.delete", { title: c.workoutTitle(r.workoutId, r.workoutTitle) })}
                       >
                         <Trash2 className="size-4" />
                       </button>
@@ -275,7 +293,7 @@ export function ProgressView() {
             ))}
             {history.length > 15 && (
               <Button variant="outline" size="pill" className="self-center" onClick={() => setShowAll((v) => !v)}>
-                {showAll ? "Show less" : `Show all ${history.length} workouts`}
+                {showAll ? t("progress.history.showLess") : t("progress.history.showAll", { count: history.length })}
               </Button>
             )}
           </div>
@@ -285,23 +303,27 @@ export function ProgressView() {
       <AlertDialog open={toDelete !== null} onOpenChange={(open) => !open && setToDelete(null)}>
         <AlertDialogContent className="rounded-3xl p-6">
           <AlertDialogHeader>
-            <AlertDialogTitle className="font-display text-3xl font-extrabold uppercase italic">Delete workout?</AlertDialogTitle>
+            <AlertDialogTitle className="font-display text-3xl font-extrabold uppercase italic">
+              {t("progress.deleteDialog.title")}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              {toDelete ? `“${toDelete.workoutTitle}” will be removed from your history and stats.` : null}
+              {toDelete
+                ? t("progress.deleteDialog.body", { title: c.workoutTitle(toDelete.workoutId, toDelete.workoutTitle) })
+                : null}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="-mx-6 -mb-6 rounded-b-3xl p-6">
-            <AlertDialogCancel size="pill">Cancel</AlertDialogCancel>
+            <AlertDialogCancel size="pill">{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               size="pill"
               variant="destructive"
               onClick={() => {
                 if (toDelete) deleteRecord(toDelete.id);
                 setToDelete(null);
-                toast.success("Workout removed from history");
+                toast.success(t("progress.deleteDialog.removed"));
               }}
             >
-              Delete
+              {t("common.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

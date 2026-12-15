@@ -2,6 +2,7 @@
 
 import QRCode from "qrcode";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useI18n } from "@/hooks/use-i18n";
 import { cn } from "@/lib/utils";
 
 const noop = () => () => {};
@@ -26,6 +27,7 @@ export function isLocalUrl(url: string): boolean {
 
 export function QrCode({ value, className }: { value: string; className?: string }) {
   const [svg, setSvg] = useState<string | null>(null);
+  const { t } = useI18n();
 
   useEffect(() => {
     let cancelled = false;
@@ -45,7 +47,7 @@ export function QrCode({ value, className }: { value: string; className?: string
     <div
       className={cn("aspect-square overflow-hidden rounded-2xl bg-white p-2 [&_svg]:size-full", className)}
       role="img"
-      aria-label={`QR code that opens ${value}`}
+      aria-label={t("shell.qr.label", { url: value })}
       // qrcode generates a self-contained SVG string from our own value
       dangerouslySetInnerHTML={svg ? { __html: svg } : undefined}
     />

@@ -3,7 +3,8 @@
 import { Check, Minus, Plus } from "lucide-react";
 import { ACTIVITY_ICONS, GOAL_ICONS } from "@/components/app/icons";
 import { ACTIVITIES } from "@/lib/data/activities";
-import { GOALS, LEVEL_INFO, SESSION_LENGTHS, WEEKDAY_LABELS } from "@/lib/data/catalog";
+import { useI18n } from "@/hooks/use-i18n";
+import { GOALS, SESSION_LENGTHS } from "@/lib/data/catalog";
 import { playSound } from "@/lib/sound";
 import { LEVELS, WEEKDAYS } from "@/lib/storage";
 import type { ActivityId, FitnessLevel, GoalId, Preferences, Weekday } from "@/lib/types";
@@ -32,9 +33,11 @@ const optionBase =
 const optionOn = "border-primary ring-1 ring-primary bg-primary/[0.06]";
 
 export function GoalPicker({ value, onChange }: { value: GoalId[]; onChange: (v: GoalId[]) => void }) {
+  const { t, c } = useI18n();
   return (
-    <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label="Fitness goals">
+    <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label={t("onboarding.pickers.goals")}>
       {GOALS.map((g) => {
+        const text = c.goal(g.id);
         const on = value.includes(g.id);
         const Icon = GOAL_ICONS[g.id];
         return (
@@ -57,8 +60,8 @@ export function GoalPicker({ value, onChange }: { value: GoalId[]; onChange: (v:
               <Icon className="size-5" aria-hidden />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block font-semibold">{g.label}</span>
-              <span className="block text-xs text-muted-foreground">{g.description}</span>
+              <span className="block font-semibold">{text.label}</span>
+              <span className="block text-xs text-muted-foreground">{text.description}</span>
             </span>
             <CheckBadge on={on} />
           </button>
@@ -69,9 +72,11 @@ export function GoalPicker({ value, onChange }: { value: GoalId[]; onChange: (v:
 }
 
 export function SportPicker({ value, onChange }: { value: ActivityId[]; onChange: (v: ActivityId[]) => void }) {
+  const { t, c } = useI18n();
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="group" aria-label="Sports and activities">
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="group" aria-label={t("onboarding.pickers.sports")}>
       {ACTIVITIES.map((a) => {
+        const text = c.activity(a);
         const on = value.includes(a.id);
         const Icon = ACTIVITY_ICONS[a.id];
         return (
@@ -100,8 +105,8 @@ export function SportPicker({ value, onChange }: { value: ActivityId[]; onChange
               <CheckBadge on={on} />
             </span>
             <span>
-              <span className="block text-sm font-semibold">{a.name}</span>
-              <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{a.tagline}</span>
+              <span className="block text-sm font-semibold">{text.name}</span>
+              <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{text.tagline}</span>
             </span>
           </button>
         );
@@ -119,11 +124,12 @@ export function LevelPicker({
   value: FitnessLevel | null;
   onChange: (v: FitnessLevel) => void;
 }) {
+  const { t, c } = useI18n();
   return (
-    <div className="grid gap-3" role="radiogroup" aria-label="Fitness level">
+    <div className="grid gap-3" role="radiogroup" aria-label={t("onboarding.pickers.level")}>
       {LEVELS.map((lvl) => {
         const on = value === lvl;
-        const info = LEVEL_INFO[lvl];
+        const info = c.level(lvl);
         return (
           <button
             key={lvl}
@@ -176,6 +182,7 @@ export function AvailabilityPicker({
   value: Pick<Preferences, "daysPerWeek" | "minutesPerSession" | "preferredDays">;
   onChange: (v: Pick<Preferences, "daysPerWeek" | "minutesPerSession" | "preferredDays">) => void;
 }) {
+  const { t, tn, c, locale } = useI18n();
   const { daysPerWeek, minutesPerSession, preferredDays } = value;
 
   const setDays = (n: number) => {
@@ -199,27 +206,27 @@ export function AvailabilityPicker({
   return (
     <div className="flex flex-col gap-8">
       <fieldset>
-        <legend className="text-sm font-semibold">How many days per week can you exercise?</legend>
+        <legend className="text-sm font-semibold">{t("onboarding.pickers.daysQuestion")}</legend>
         <div className="mt-3 flex items-center gap-4 rounded-3xl border bg-card p-3">
           <button
             type="button"
             onClick={() => setDays(daysPerWeek - 1)}
             disabled={daysPerWeek <= 1}
             className="grid size-12 place-items-center rounded-2xl bg-muted transition-colors hover:bg-accent disabled:opacity-40"
-            aria-label="Fewer days"
+            aria-label={t("onboarding.pickers.fewerDays")}
           >
             <Minus className="size-5" />
           </button>
           <p className="flex-1 text-center" aria-live="polite">
             <span className="font-display text-5xl leading-none font-extrabold italic">{daysPerWeek}</span>
-            <span className="ml-2 text-sm text-muted-foreground">{daysPerWeek === 1 ? "day" : "days"} / week</span>
+            <span className="ml-2 text-sm text-muted-foreground">{tn("onboarding.pickers.perWeek", daysPerWeek)}</span>
           </p>
           <button
             type="button"
             onClick={() => setDays(daysPerWeek + 1)}
             disabled={daysPerWeek >= 7}
             className="grid size-12 place-items-center rounded-2xl bg-muted transition-colors hover:bg-accent disabled:opacity-40"
-            aria-label="More days"
+            aria-label={t("onboarding.pickers.moreDays")}
           >
             <Plus className="size-5" />
           </button>
@@ -227,8 +234,12 @@ export function AvailabilityPicker({
       </fieldset>
 
       <fieldset>
-        <legend className="text-sm font-semibold">How many minutes per session?</legend>
-        <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6" role="radiogroup" aria-label="Minutes per session">
+        <legend className="text-sm font-semibold">{t("onboarding.pickers.minutesQuestion")}</legend>
+        <div
+          className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-6"
+          role="radiogroup"
+          aria-label={t("onboarding.pickers.minutesLabel")}
+        >
           {SESSION_LENGTHS.map((m) => {
             const on = minutesPerSession === m;
             return (
@@ -247,7 +258,7 @@ export function AvailabilityPicker({
                 )}
               >
                 <span className="block font-display text-2xl leading-none font-bold">{m}</span>
-                <span className={cn("text-[11px]", on ? "text-primary-foreground/80" : "text-muted-foreground")}>min</span>
+                <span className={cn("text-[11px]", on ? "text-primary-foreground/80" : "text-muted-foreground")}>{t("common.min")}</span>
               </button>
             );
           })}
@@ -255,13 +266,11 @@ export function AvailabilityPicker({
       </fieldset>
 
       <fieldset>
-        <legend className="text-sm font-semibold">Preferred workout days</legend>
+        <legend className="text-sm font-semibold">{t("onboarding.pickers.preferredDays")}</legend>
         <p className="mt-1 text-xs text-muted-foreground" aria-live="polite">
-          {remaining > 0
-            ? `Pick ${remaining} more ${remaining === 1 ? "day" : "days"}.`
-            : "All set. Tap a selected day to change it."}
+          {remaining > 0 ? tn("onboarding.pickers.pickMore", remaining) : t("onboarding.pickers.allSet")}
         </p>
-        <div className="mt-3 grid grid-cols-7 gap-1.5" role="group" aria-label="Preferred workout days">
+        <div className="mt-3 grid grid-cols-7 gap-1.5" role="group" aria-label={t("onboarding.pickers.preferredDays")}>
           {WEEKDAYS.map((d) => {
             const on = preferredDays.includes(d);
             const full = !on && remaining <= 0;
@@ -270,7 +279,7 @@ export function AvailabilityPicker({
                 key={d}
                 type="button"
                 aria-pressed={on}
-                aria-label={WEEKDAY_LABELS[d].long}
+                aria-label={c.weekday(d).long}
                 onClick={() => toggleDay(d)}
                 disabled={full}
                 className={cn(
@@ -279,7 +288,7 @@ export function AvailabilityPicker({
                   full && "opacity-40",
                 )}
               >
-                {WEEKDAY_LABELS[d].short.slice(0, 2)}
+                {locale === "en" ? c.weekday(d).short.slice(0, 2) : c.weekday(d).short}
               </button>
             );
           })}

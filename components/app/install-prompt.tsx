@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useI18n } from "@/hooks/use-i18n";
 import { useInstallState } from "@/hooks/use-install";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { markOverlay, otherOverlayOpen } from "@/lib/overlays";
@@ -12,7 +13,7 @@ import { isAppInstalled, promptInstall } from "@/lib/pwa";
 import { playSound } from "@/lib/sound";
 import { readKey, STORAGE_KEYS } from "@/lib/storage";
 import { InstallSteps } from "./install-card";
-import { BRAND, LogoMark } from "./logo";
+import { LogoMark } from "./logo";
 
 /** After "Not now", ask again this long later, until the app is installed. */
 export const INSTALL_REMINDER_MS = 20 * 60 * 1000;
@@ -22,10 +23,10 @@ const CHECK_EVERY_MS = 30 * 1000;
 const QUIET_ROUTES = ["/workout/session", "/offline"];
 
 const BENEFITS = [
-  { icon: Zap, title: "One tap away", text: "Opens from your home screen, full screen." },
-  { icon: WifiOff, title: "Works offline", text: "Train anywhere, even without signal." },
-  { icon: Smartphone, title: "Feels native", text: "No app store, no account, under a minute." },
-];
+  { icon: Zap, title: "shell.installPrompt.benefits.oneTapTitle", text: "shell.installPrompt.benefits.oneTapText" },
+  { icon: WifiOff, title: "shell.installPrompt.benefits.offlineTitle", text: "shell.installPrompt.benefits.offlineText" },
+  { icon: Smartphone, title: "shell.installPrompt.benefits.nativeTitle", text: "shell.installPrompt.benefits.nativeText" },
+] as const;
 
 function isDue(dismissedAt: string | null, now: number) {
   if (!dismissedAt) return true;
@@ -40,6 +41,7 @@ function isDue(dismissedAt: string | null, now: number) {
 export function InstallPrompt() {
   const pathname = usePathname();
   const state = useInstallState();
+  const { t } = useI18n();
   const [install, setInstall, ready] = useLocalStorage(STORAGE_KEYS.install);
   const [tour] = useLocalStorage(STORAGE_KEYS.tour);
   const [open, setOpen] = useState(false);
@@ -111,7 +113,7 @@ export function InstallPrompt() {
           <button
             type="button"
             onClick={close}
-            aria-label="Close"
+            aria-label={t("common.close")}
             className="absolute top-4 right-4 z-10 grid size-9 place-items-center rounded-full bg-white/10 text-white/80 transition-colors hover:bg-white/20 hover:text-white focus-visible:ring-3 focus-visible:ring-[var(--lime)]/50 focus-visible:outline-none"
           >
             <X className="size-4" aria-hidden />
@@ -123,14 +125,12 @@ export function InstallPrompt() {
                 <CheckCircle2 className="absolute -right-2 -bottom-2 size-8 rounded-full bg-[#0b0b0b] text-[var(--lime)]" aria-hidden />
               )}
             </div>
-            <p className="mt-5 text-[0.65rem] font-semibold tracking-[0.3em] text-[var(--lime)] uppercase">{BRAND.name}</p>
+            <p className="mt-5 text-[0.65rem] font-semibold tracking-[0.3em] text-[var(--lime)] uppercase">{t("common.appName")}</p>
             <DialogTitle className="mt-1 font-display text-4xl leading-none font-extrabold uppercase italic">
-              {success ? "You're installed" : "Get the app"}
+              {success ? t("shell.installPrompt.installedTitle") : t("shell.installPrompt.getTitle")}
             </DialogTitle>
             <DialogDescription className="mt-2 max-w-xs text-sm text-white/70">
-              {success
-                ? "Open Landmark from your home screen or app list for the full-screen experience."
-                : "Install Landmark on this device for faster, full-screen training that works offline."}
+              {success ? t("shell.installPrompt.installedText") : t("shell.installPrompt.getText")}
             </DialogDescription>
           </div>
         </div>
@@ -144,8 +144,8 @@ export function InstallPrompt() {
                     <Icon className="size-5" aria-hidden />
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-sm font-semibold">{title}</span>
-                    <span className="block text-xs text-muted-foreground">{text}</span>
+                    <span className="block text-sm font-semibold">{t(title)}</span>
+                    <span className="block text-xs text-muted-foreground">{t(text)}</span>
                   </span>
                 </li>
               ))}
@@ -154,38 +154,38 @@ export function InstallPrompt() {
 
           {success ? (
             <Button ref={primaryRef} size="xl" className="w-full" onClick={() => setOpen(false)}>
-              Done
+              {t("common.done")}
             </Button>
           ) : phase === "accepted" ? (
             <p className="flex items-center justify-center gap-2 rounded-2xl bg-muted p-4 text-sm">
               <Loader2 className="size-4 animate-spin text-lime-ink" aria-hidden />
-              Installing… this updates once your browser confirms.
+              {t("shell.installPrompt.installing")}
             </p>
           ) : state.canPrompt ? (
             <div className="flex flex-col gap-2">
               <Button ref={primaryRef} size="xl" className="w-full" onClick={onInstall} disabled={phase === "prompting"}>
                 {phase === "prompting" ? <Loader2 className="animate-spin" /> : <Download />}
-                Install app
+                {t("shell.installPrompt.installApp")}
               </Button>
               <Button variant="ghost" size="pill" className="w-full" onClick={close}>
-                Not now
+                {t("shell.installPrompt.notNow")}
               </Button>
             </div>
           ) : (
             <div className="flex flex-col gap-4">
               <div className="rounded-2xl border bg-muted/40 p-4">
-                <p className="mb-3 text-xs font-semibold tracking-widest text-lime-ink uppercase">How to install</p>
+                <p className="mb-3 text-xs font-semibold tracking-widest text-lime-ink uppercase">{t("shell.installPrompt.howTo")}</p>
                 <InstallSteps platform={state.platform} iosNonSafari={state.iosNonSafari} />
               </div>
               <Button ref={primaryRef} variant="outline" size="xl" className="w-full" onClick={close}>
-                Not now
+                {t("shell.installPrompt.notNow")}
               </Button>
             </div>
           )}
 
           {!success && (
             <p className="text-center text-xs text-muted-foreground">
-              Not ready? We&apos;ll remind you in 20 minutes. You can also install from Settings any time.
+              {t("shell.installPrompt.reminder")}
             </p>
           )}
         </div>

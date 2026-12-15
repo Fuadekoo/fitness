@@ -1,4 +1,5 @@
-import type { Weekday } from "./types";
+import { translate } from "./i18n/translate";
+import type { Locale, Weekday } from "./types";
 
 /** Local calendar day key, YYYY-MM-DD */
 export function dayKey(d: Date): string {
@@ -31,14 +32,17 @@ export function weekdayOf(d: Date): Weekday {
   return WEEKDAY_ORDER[(d.getDay() + 6) % 7];
 }
 
-export function formatDuration(totalSec: number): string {
+/** "1h 5m", "4m 30s", "45s" in English, or the equivalent in `locale` */
+export function formatDuration(totalSec: number, locale: Locale = "en"): string {
   const s = Math.max(0, Math.round(totalSec));
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = s % 60;
-  if (h > 0) return `${h}h ${m}m`;
-  if (m > 0) return sec ? `${m}m ${sec}s` : `${m}m`;
-  return `${sec}s`;
+  if (h > 0) return translate(locale, "progress.duration.hm", { h, m });
+  if (m > 0) {
+    return sec ? translate(locale, "progress.duration.ms", { m, s: sec }) : translate(locale, "progress.duration.m", { m });
+  }
+  return translate(locale, "progress.duration.s", { s: sec });
 }
 
 /** mm:ss clock */
@@ -47,10 +51,8 @@ export function formatClock(totalSec: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-export function greeting(d: Date): string {
+export function greeting(d: Date, locale: Locale = "en"): string {
   const h = d.getHours();
-  if (h < 5) return "Good evening";
-  if (h < 12) return "Good morning";
-  if (h < 18) return "Good afternoon";
-  return "Good evening";
+  const part = h < 5 ? "evening" : h < 12 ? "morning" : h < 18 ? "afternoon" : "evening";
+  return translate(locale, `dashboard.greeting.${part}`);
 }

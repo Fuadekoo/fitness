@@ -1,0 +1,56 @@
+import type { Shape } from "./shape";
+
+const en = {
+  eyebrow: "Discover",
+  title: "Explore",
+  subtitle: "{count} sports and activities to try",
+  searchPlaceholder: "Search sports, benefits…",
+  searchLabel: "Search activities",
+  clearSearch: "Clear search",
+  filterLabel: "Filter by category",
+  all: "All",
+  forYou: "For you",
+  found_one: "{count} activities found",
+  found_other: "{count} activities found",
+  emptyTitle: "No activities match",
+  emptyHint: "Try a different search or category.",
+  clearFilters: "Clear filters",
+  benefits: "Benefits",
+  durationRange: "{from}–{to} min",
+  startActivity: "Start Activity",
+  startActivityNamed: "Start Activity: {title}",
+  difficulty: "Difficulty",
+  duration: "Duration",
+  category: "Category",
+  coachTips: "Coach tips",
+  sessions: "{name} sessions",
+};
+
+const am: Shape<typeof en> = {
+  eyebrow: "ያግኙ",
+  title: "ያስሱ",
+  subtitle: "ሊሞክሯቸው የሚችሉ {count} ስፖርቶችና እንቅስቃሴዎች",
+  searchPlaceholder: "ስፖርቶችን፣ ጥቅሞችን ፈልግ…",
+  searchLabel: "እንቅስቃሴዎችን ፈልግ",
+  clearSearch: "ፍለጋውን አጽዳ",
+  filterLabel: "በምድብ አጣራ",
+  all: "ሁሉም",
+  forYou: "ለእርስዎ",
+  found_one: "{count} እንቅስቃሴ ተገኝቷል",
+  found_other: "{count} እንቅስቃሴዎች ተገኝተዋል",
+  emptyTitle: "የሚዛመድ እንቅስቃሴ የለም",
+  emptyHint: "ሌላ ፍለጋ ወይም ምድብ ይሞክሩ።",
+  clearFilters: "ማጣሪያዎችን አጽዳ",
+  benefits: "ጥቅሞች",
+  durationRange: "{from}–{to} ደቂቃ",
+  startActivity: "እንቅስቃሴ ጀምር",
+  startActivityNamed: "እንቅስቃሴ ጀምር፦ {title}",
+  difficulty: "ደረጃ",
+  duration: "የሚወስደው ጊዜ",
+  category: "ምድብ",
+  coachTips: "የአሰልጣኝ ምክሮች",
+  sessions: "የ{name} ልምምዶች",
+};
+
+const messages = { en, am };
+export default messages;

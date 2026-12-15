@@ -4,13 +4,13 @@ import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { ACTIVITY_ICONS, GOAL_ICONS } from "@/components/app/icons";
+import { LanguageToggle } from "@/components/app/language-switcher";
 import { FullScreenLoader } from "@/components/app/loader";
 import { Logo } from "@/components/app/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useI18n } from "@/hooks/use-i18n";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { activityName } from "@/lib/data/activities";
-import { goalLabel, LEVEL_INFO, WEEKDAY_LABELS } from "@/lib/data/catalog";
 import { playSound } from "@/lib/sound";
 import { STORAGE_KEYS } from "@/lib/storage";
 import { cleanName, NAME_MAX, validateName } from "@/lib/validation";
@@ -18,22 +18,23 @@ import { cn } from "@/lib/utils";
 import { AvailabilityPicker, availabilityValid, GoalPicker, LevelPicker, SportPicker } from "./pickers";
 
 const STEPS = [
-  { key: "name", title: "What should we call you?", subtitle: "Your name personalizes your plan. It stays on this device." },
-  { key: "goals", title: "What do you want to achieve?", subtitle: "Pick as many as you like." },
-  { key: "sports", title: "What do you love to do?", subtitle: "Choose the sports and activities you enjoy." },
-  { key: "level", title: "Where are you starting?", subtitle: "Be honest; we'll adjust as you progress." },
-  { key: "availability", title: "When can you train?", subtitle: "We'll plan around your week." },
-  { key: "done", title: "", subtitle: "" },
+  { key: "name" },
+  { key: "goals" },
+  { key: "sports" },
+  { key: "level" },
+  { key: "availability" },
+  { key: "done" },
 ] as const;
 
 const LAST = STEPS.length - 1;
 
 function NameStep({ onValid }: { onValid: (name: string) => void }) {
+  const { t, locale } = useI18n();
   const [user] = useLocalStorage(STORAGE_KEYS.user);
   const [name, setName] = useState(user?.name ?? "");
   const [touched, setTouched] = useState(false);
   const id = useId();
-  const error = validateName(name);
+  const error = validateName(name, locale);
   const cleaned = cleanName(name);
 
   return (
@@ -47,14 +48,14 @@ function NameStep({ onValid }: { onValid: (name: string) => void }) {
       }}
     >
       <label htmlFor={id} className="sr-only">
-        Your name
+        {t("onboarding.name.label")}
       </label>
       <Input
         id={id}
         value={name}
         onChange={(e) => setName(e.target.value)}
         onBlur={() => setTouched(true)}
-        placeholder="Your first name"
+        placeholder={t("onboarding.name.placeholder")}
         autoComplete="given-name"
         autoFocus
         maxLength={NAME_MAX + 5}
@@ -67,7 +68,9 @@ function NameStep({ onValid }: { onValid: (name: string) => void }) {
           <span className="text-destructive">{error}</span>
         ) : !error ? (
           <span className="animate-rise inline-block">
-            Nice to meet you, <strong className="text-lime-ink">{cleaned}</strong>! Let&apos;s build your plan.
+            {t("onboarding.name.greetingBefore")}
+            <strong className="text-lime-ink">{cleaned}</strong>
+            {t("onboarding.name.greetingAfter")}
           </span>
         ) : null}
       </p>
@@ -76,6 +79,7 @@ function NameStep({ onValid }: { onValid: (name: string) => void }) {
 }
 
 function Summary() {
+  const { t, c } = useI18n();
   const [user] = useLocalStorage(STORAGE_KEYS.user);
   const [prefs] = useLocalStorage(STORAGE_KEYS.preferences);
   return (
@@ -84,53 +88,59 @@ function Summary() {
         <Sparkles className="size-8" aria-hidden />
       </div>
       <h1 className="font-display text-5xl leading-[0.9] font-extrabold uppercase italic sm:text-6xl">
-        Welcome, <span className="text-lime-ink">{user?.name}</span>!
+        {t("onboarding.summary.welcomeBefore")}
+        <span className="text-lime-ink">{user?.name}</span>
+        {t("onboarding.summary.welcomeAfter")}
       </h1>
-      <p className="mt-3 text-lg text-muted-foreground">Your fitness journey starts today.</p>
+      <p className="mt-3 text-lg text-muted-foreground">{t("onboarding.summary.journey")}</p>
 
       <dl className="mt-8 grid gap-3 sm:grid-cols-2">
         <div className="rounded-3xl border bg-card p-5 sm:col-span-2">
-          <dt className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">Goals</dt>
+          <dt className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">{t("onboarding.summary.goals")}</dt>
           <dd className="mt-3 flex flex-wrap gap-2">
             {prefs.goals.map((g) => {
               const Icon = GOAL_ICONS[g];
               return (
                 <span key={g} className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-sm">
                   <Icon className="size-4 text-lime-ink" aria-hidden />
-                  {goalLabel(g)}
+                  {c.goal(g).label}
                 </span>
               );
             })}
           </dd>
         </div>
         <div className="rounded-3xl border bg-card p-5 sm:col-span-2">
-          <dt className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">Activities</dt>
+          <dt className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
+            {t("onboarding.summary.activities")}
+          </dt>
           <dd className="mt-3 flex flex-wrap gap-2">
             {prefs.sports.map((s) => {
               const Icon = ACTIVITY_ICONS[s];
               return (
                 <span key={s} className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5 text-sm">
                   <Icon className="size-4 text-lime-ink" aria-hidden />
-                  {activityName(s)}
+                  {c.activityName(s)}
                 </span>
               );
             })}
           </dd>
         </div>
         <div className="rounded-3xl border bg-card p-5">
-          <dt className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">Level</dt>
+          <dt className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">{t("onboarding.summary.level")}</dt>
           <dd className="mt-2 font-display text-3xl font-bold uppercase italic">
-            {prefs.level ? LEVEL_INFO[prefs.level].label : "—"}
+            {prefs.level ? c.level(prefs.level).label : "—"}
           </dd>
         </div>
         <div className="rounded-3xl border bg-card p-5">
-          <dt className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">Schedule</dt>
+          <dt className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
+            {t("onboarding.summary.schedule")}
+          </dt>
           <dd className="mt-2">
             <span className="font-display text-3xl font-bold italic">
-              {prefs.daysPerWeek}× {prefs.minutesPerSession} min
+              {t("onboarding.summary.scheduleValue", { days: prefs.daysPerWeek, minutes: prefs.minutesPerSession })}
             </span>
             <span className="mt-1 block text-sm text-muted-foreground">
-              {prefs.preferredDays.map((d) => WEEKDAY_LABELS[d].short).join(" · ")}
+              {prefs.preferredDays.map((d) => c.weekday(d).short).join(" · ")}
             </span>
           </dd>
         </div>
@@ -140,6 +150,7 @@ function Summary() {
 }
 
 export function OnboardingFlow() {
+  const { t, tn } = useI18n();
   const router = useRouter();
   const [onboarding, setOnboarding, ready] = useLocalStorage(STORAGE_KEYS.onboarding);
   const [user, setUser] = useLocalStorage(STORAGE_KEYS.user);
@@ -174,13 +185,13 @@ export function OnboardingFlow() {
 
   const hint =
     meta.key === "goals"
-      ? "Select at least one goal"
+      ? t("onboarding.hints.goals")
       : meta.key === "sports"
-        ? "Select at least one activity"
+        ? t("onboarding.hints.sports")
         : meta.key === "level"
-          ? "Choose your level"
+          ? t("onboarding.hints.level")
           : meta.key === "availability"
-            ? `Pick ${prefs.daysPerWeek} workout ${prefs.daysPerWeek === 1 ? "day" : "days"}`
+            ? tn("onboarding.hints.days", prefs.daysPerWeek)
             : "";
 
   const finish = () => {
@@ -194,14 +205,27 @@ export function OnboardingFlow() {
       <header className="pt-safe sticky top-0 z-10 bg-background/85 backdrop-blur-xl">
         <div className="mx-auto flex max-w-2xl items-center gap-3 px-5 py-4">
           {step > 0 && step < LAST ? (
-            <Button variant="ghost" size="icon-lg" onClick={() => goTo(step - 1)} aria-label="Previous step" className="rounded-full">
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              onClick={() => goTo(step - 1)}
+              aria-label={t("onboarding.header.previous")}
+              className="rounded-full"
+            >
               <ArrowLeft className="size-5" />
             </Button>
           ) : (
             <Logo className="[&_svg]:size-8 [&>span]:text-xl" />
           )}
           {step < LAST && (
-            <div className="flex flex-1 items-center gap-1.5" aria-label={`Step ${step + 1} of ${LAST}`} role="progressbar" aria-valuemin={1} aria-valuemax={LAST} aria-valuenow={step + 1}>
+            <div
+              className="flex flex-1 items-center gap-1.5"
+              aria-label={t("onboarding.header.progress", { step: step + 1, total: LAST })}
+              role="progressbar"
+              aria-valuemin={1}
+              aria-valuemax={LAST}
+              aria-valuenow={step + 1}
+            >
               {STEPS.slice(0, LAST).map((s, i) => (
                 <span
                   key={s.key}
@@ -215,6 +239,7 @@ export function OnboardingFlow() {
               {step + 1}/{LAST}
             </span>
           )}
+          <LanguageToggle size="sm" className={cn("shrink-0", step === LAST && "ml-auto")} />
         </div>
       </header>
 
@@ -222,10 +247,12 @@ export function OnboardingFlow() {
         {meta.key !== "done" && (
           <div key={meta.key} className="animate-rise mb-8">
             <p className="mb-2 text-xs font-semibold tracking-widest text-lime-ink uppercase">
-              {meta.key === "name" ? "Let's get started" : `Hi ${user?.name}`}
+              {meta.key === "name" ? t("onboarding.eyebrow.start") : t("onboarding.eyebrow.hi", { name: user?.name ?? "" })}
             </p>
-            <h1 className="font-display text-4xl leading-[0.95] font-extrabold uppercase italic sm:text-5xl">{meta.title}</h1>
-            <p className="mt-2 text-muted-foreground">{meta.subtitle}</p>
+            <h1 className="font-display text-4xl leading-[0.95] font-extrabold uppercase italic sm:text-5xl">
+              {t(`onboarding.steps.${meta.key}.title`)}
+            </h1>
+            <p className="mt-2 text-muted-foreground">{t(`onboarding.steps.${meta.key}.subtitle`)}</p>
           </div>
         )}
 
@@ -254,21 +281,21 @@ export function OnboardingFlow() {
         <div className="mx-auto flex max-w-2xl flex-col gap-2 px-5 py-4">
           {meta.key === "name" ? (
             <Button type="submit" form="step-form" size="xl" className="w-full">
-              Continue <ArrowRight />
+              {t("common.continue")} <ArrowRight />
             </Button>
           ) : meta.key === "done" ? (
             <>
               <Button size="xl" className="w-full" onClick={finish}>
-                Start My Fitness Journey <ArrowRight />
+                {t("onboarding.footer.startJourney")} <ArrowRight />
               </Button>
               <Button variant="ghost" size="pill" onClick={() => goTo(1)}>
-                Edit my answers
+                {t("onboarding.footer.editAnswers")}
               </Button>
             </>
           ) : (
             <>
               <Button size="xl" className="w-full" onClick={advance} disabled={!canContinue}>
-                {step === LAST - 1 ? "Finish setup" : "Continue"} <ArrowRight />
+                {step === LAST - 1 ? t("onboarding.footer.finishSetup") : t("common.continue")} <ArrowRight />
               </Button>
               {!canContinue && <p className="text-center text-xs text-muted-foreground">{hint}</p>}
             </>

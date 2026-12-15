@@ -1,8 +1,9 @@
 "use client";
 
 import { CheckCircle2, Download, EllipsisVertical, Loader2, Monitor, Share, SquarePlus } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/hooks/use-i18n";
 import { useInstallState } from "@/hooks/use-install";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { promptInstall, type Platform } from "@/lib/pwa";
@@ -21,26 +22,42 @@ function Step({ n, children }: { n: number; children: React.ReactNode }) {
   );
 }
 
+/** Fills "{name}" slots in a translated sentence with React nodes (icons, bold labels). */
+function rich(text: string, parts: Record<string, React.ReactNode>) {
+  return text
+    .split(/\{(\w+)\}/)
+    .map((seg, i) => (i % 2 === 1 ? <Fragment key={i}>{seg in parts ? parts[seg] : `{${seg}}`}</Fragment> : seg));
+}
+
 /** How to install on this platform when the browser has no install prompt we can trigger. */
 export function InstallSteps({ platform, iosNonSafari }: { platform: Platform; iosNonSafari: boolean }) {
+  const { t } = useI18n();
+  const strong = (text: string) => <strong className="text-foreground">{text}</strong>;
   if (platform === "ios") {
     return iosNonSafari ? (
       <p className="text-sm text-muted-foreground">
-        On iPhone and iPad, installing works from <strong className="text-foreground">Safari</strong>. Open this page in
-        Safari, then tap Share → Add to Home Screen.
+        {rich(t("shell.install.steps.iosOtherBrowser"), { safari: strong(t("shell.install.steps.safari")) })}
       </p>
     ) : (
       <ol className="flex flex-col gap-2.5">
         <Step n={1}>
-          Tap the <Share className="inline size-4 align-text-bottom text-foreground" aria-label="Share" /> Share button
-          in Safari&apos;s toolbar.
+          {rich(t("shell.install.steps.iosStep1"), {
+            icon: (
+              <Share
+                className="inline size-4 align-text-bottom text-foreground"
+                aria-label={t("shell.install.steps.shareLabel")}
+              />
+            ),
+          })}
         </Step>
         <Step n={2}>
-          Scroll and choose <SquarePlus className="inline size-4 align-text-bottom text-foreground" aria-hidden />{" "}
-          <strong className="text-foreground">Add to Home Screen</strong>.
+          {rich(t("shell.install.steps.iosStep2"), {
+            icon: <SquarePlus className="inline size-4 align-text-bottom text-foreground" aria-hidden />,
+            label: strong(t("shell.install.steps.addToHomeScreen")),
+          })}
         </Step>
         <Step n={3}>
-          Tap <strong className="text-foreground">Add</strong>. Landmark appears on your home screen.
+          {rich(t("shell.install.steps.iosStep3"), { label: strong(t("shell.install.steps.add")) })}
         </Step>
       </ol>
     );
@@ -49,24 +66,29 @@ export function InstallSteps({ platform, iosNonSafari }: { platform: Platform; i
     return (
       <ol className="flex flex-col gap-2.5">
         <Step n={1}>
-          Open your browser menu{" "}
-          <EllipsisVertical className="inline size-4 align-text-bottom text-foreground" aria-label="menu" />.
+          {rich(t("shell.install.steps.androidStep1"), {
+            icon: (
+              <EllipsisVertical
+                className="inline size-4 align-text-bottom text-foreground"
+                aria-label={t("shell.install.steps.menuLabel")}
+              />
+            ),
+          })}
         </Step>
         <Step n={2}>
-          Choose <strong className="text-foreground">Install app</strong> or{" "}
-          <strong className="text-foreground">Add to Home screen</strong>.
+          {rich(t("shell.install.steps.androidStep2"), {
+            install: strong(t("shell.install.steps.androidInstallApp")),
+            addToHome: strong(t("shell.install.steps.androidAddToHome")),
+          })}
         </Step>
-        <Step n={3}>Confirm, then launch Landmark from your home screen.</Step>
+        <Step n={3}>{t("shell.install.steps.androidStep3")}</Step>
       </ol>
     );
   }
   return (
     <p className="flex items-start gap-2 text-sm text-muted-foreground">
       <Monitor className="mt-0.5 size-5 shrink-0" aria-hidden />
-      <span>
-        In Chrome or Edge, use the install icon in the address bar. Other browsers may not support installing; you can
-        keep using Landmark right here.
-      </span>
+      <span>{t("shell.install.steps.desktop")}</span>
     </p>
   );
 }
@@ -78,6 +100,7 @@ export function InstallSteps({ platform, iosNonSafari }: { platform: Platform; i
  */
 export function InstallCard({ className, compact = false }: { className?: string; compact?: boolean }) {
   const state = useInstallState();
+  const { t } = useI18n();
   const [install] = useLocalStorage(STORAGE_KEYS.install);
   const [pending, setPending] = useState<"idle" | "prompting" | "accepted" | "dismissed">("idle");
 
@@ -99,38 +122,33 @@ export function InstallCard({ className, compact = false }: { className?: string
     body = (
       <p className="flex items-center gap-2 text-sm">
         <CheckCircle2 className="size-5 text-lime-ink" aria-hidden />
-        You&apos;re using the installed Landmark app.
+        {t("shell.install.standalone")}
       </p>
     );
   } else if (state.installedThisSession || (confirmedInstalled && !state.canPrompt)) {
     body = (
       <p className="flex items-start gap-2 text-sm">
         <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-lime-ink" aria-hidden />
-        <span>
-          Your browser confirmed Landmark is installed. Open it from your home screen or app list for the full-screen
-          experience.
-        </span>
+        <span>{t("shell.install.confirmed")}</span>
       </p>
     );
   } else if (pending === "accepted") {
     body = (
       <p className="flex items-start gap-2 text-sm">
         <Loader2 className="mt-0.5 size-5 shrink-0 animate-spin text-lime-ink" aria-hidden />
-        <span>Installing… Your browser is adding Landmark. This message updates once installation is confirmed.</span>
+        <span>{t("shell.install.installing")}</span>
       </p>
     );
   } else if (state.canPrompt) {
     body = (
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-muted-foreground">
-          Add Landmark to your device for one-tap access, full-screen workouts and offline use.
-        </p>
+        <p className="text-sm text-muted-foreground">{t("shell.install.pitch")}</p>
         <Button size="pill" onClick={onInstall} disabled={pending === "prompting"} className="self-start">
           {pending === "prompting" ? <Loader2 className="animate-spin" /> : <Download />}
-          Install App
+          {t("shell.install.installButton")}
         </Button>
         {pending === "dismissed" && (
-          <p className="text-xs text-muted-foreground">No problem. You can install any time from Settings.</p>
+          <p className="text-xs text-muted-foreground">{t("shell.install.dismissed")}</p>
         )}
       </div>
     );
@@ -143,12 +161,12 @@ export function InstallCard({ className, compact = false }: { className?: string
       {!compact && (
         <h2 id="install-title" className="mb-3 flex items-center gap-2 font-semibold">
           <Download className="size-4 text-lime-ink" aria-hidden />
-          Install Landmark on your device
+          {t("shell.install.title")}
         </h2>
       )}
       {compact && (
         <h2 id="install-title" className="sr-only">
-          Install Landmark
+          {t("shell.install.titleShort")}
         </h2>
       )}
       {body}

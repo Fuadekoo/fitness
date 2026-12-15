@@ -3,6 +3,7 @@
 import { Table2, ChartColumn } from "lucide-react";
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { useI18n } from "@/hooks/use-i18n";
 import { cn } from "@/lib/utils";
 
 export interface BarDatum {
@@ -49,6 +50,7 @@ function TooltipBox({
  * 4px rounded data-ends, recessive grid, per-bar tooltip and a table view.
  */
 export function SimpleBarChart({ data, unit, title, height = 200, className }: Props) {
+  const { t } = useI18n();
   const [view, setView] = useState<"chart" | "table">("chart");
   const max = Math.max(...data.map((d) => d.value));
   const empty = max === 0;
@@ -60,7 +62,7 @@ export function SimpleBarChart({ data, unit, title, height = 200, className }: P
           type="button"
           onClick={() => setView("chart")}
           aria-pressed={view === "chart"}
-          aria-label={`${title}: chart view`}
+          aria-label={t("progress.chart.chartView", { title })}
           className={cn("rounded-full p-1.5", view === "chart" ? "bg-muted text-foreground" : "text-muted-foreground")}
         >
           <ChartColumn className="size-3.5" />
@@ -69,7 +71,7 @@ export function SimpleBarChart({ data, unit, title, height = 200, className }: P
           type="button"
           onClick={() => setView("table")}
           aria-pressed={view === "table"}
-          aria-label={`${title}: table view`}
+          aria-label={t("progress.chart.tableView", { title })}
           className={cn("rounded-full p-1.5", view === "table" ? "bg-muted text-foreground" : "text-muted-foreground")}
         >
           <Table2 className="size-3.5" />
@@ -122,7 +124,7 @@ export function SimpleBarChart({ data, unit, title, height = 200, className }: P
           </ResponsiveContainer>
           {empty && (
             <p className="absolute inset-0 grid place-items-center pb-6 text-sm text-muted-foreground">
-              No active minutes logged for this period yet.
+              {t("progress.chart.empty")}
             </p>
           )}
         </div>
@@ -133,7 +135,7 @@ export function SimpleBarChart({ data, unit, title, height = 200, className }: P
             <thead className="bg-muted/50 text-xs text-muted-foreground">
               <tr>
                 <th scope="col" className="px-3 py-2 text-left font-medium">
-                  Period
+                  {t("progress.chart.period")}
                 </th>
                 <th scope="col" className="px-3 py-2 text-right font-medium">
                   {unit}

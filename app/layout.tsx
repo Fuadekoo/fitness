@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed, Geist, Geist_Mono } from "next/font/google";
+import { Barlow_Condensed, Geist, Geist_Mono, Noto_Sans_Ethiopic } from "next/font/google";
 import { AppProviders } from "@/components/app/app-providers";
+import { LANG_SCRIPT } from "@/lib/i18n/config";
 import { EARLY_PWA_SCRIPT } from "@/lib/pwa";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -12,6 +13,15 @@ const display = Barlow_Condensed({
   subsets: ["latin"],
   weight: ["600", "700", "800"],
   style: ["normal", "italic"],
+});
+
+/** Amharic (Ge'ez script). Only downloaded when Ethiopic text is on screen. */
+const ethiopic = Noto_Sans_Ethiopic({
+  variable: "--font-ethiopic",
+  subsets: ["ethiopic"],
+  weight: "variable",
+  axes: ["wdth"],
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -37,11 +47,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`dark ${body.variable} ${mono.variable} ${display.variable} h-full antialiased`}
+      className={`dark ${body.variable} ${mono.variable} ${display.variable} ${ethiopic.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: LANG_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: EARLY_PWA_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col">

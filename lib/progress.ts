@@ -3,7 +3,12 @@
  * History is the single source of truth; nothing here is invented.
  */
 import { addDays, dayKey, startOfDay, startOfWeek } from "./dates";
-import type { Preferences, WorkoutRecord } from "./types";
+import { LOCALE_INFO } from "./i18n/config";
+import { translate, type MessageKey } from "./i18n/translate";
+import type { Locale, Preferences, WorkoutRecord } from "./types";
+
+/** Without a locale, keep the device default (previous behaviour). */
+const intlOf = (locale?: Locale) => (locale ? LOCALE_INFO[locale].intl : undefined);
 
 export interface Stats {
   totalWorkouts: number;
@@ -85,10 +90,11 @@ export interface DayPoint {
 }
 
 /** Current Monday–Sunday week */
-export function weekSeries(history: WorkoutRecord[], now = new Date()): DayPoint[] {
+export function weekSeries(history: WorkoutRecord[], now = new Date(), locale: Locale = "en"): DayPoint[] {
   const start = startOfWeek(now);
   const todayKey = dayKey(now);
-  const labels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const days = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+  const labels = days.map((d) => translate(locale, `catalog.weekdays.${d}.short` as MessageKey));
   return labels.map((label, i) => {
     const key = dayKey(addDays(start, i));
     const recs = history.filter((r) => dayKey(new Date(r.completedAt)) === key);
@@ -103,7 +109,7 @@ export interface PeriodPoint {
 }
 
 /** Totals per week for the last `weeks` weeks (oldest first) */
-export function weeklyTotals(history: WorkoutRecord[], weeks = 8, now = new Date()): PeriodPoint[] {
+export function weeklyTotals(history: WorkoutRecord[], weeks = 8, now = new Date(), locale?: Locale): PeriodPoint[] {
   const thisWeek = startOfWeek(now);
   const out: PeriodPoint[] = [];
   for (let i = weeks - 1; i >= 0; i--) {
@@ -114,7 +120,7 @@ export function weeklyTotals(history: WorkoutRecord[], weeks = 8, now = new Date
       return t >= start.getTime() && t < end.getTime();
     });
     out.push({
-      label: start.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+      label: start.toLocaleDateString(intlOf(locale), { month: "short", day: "numeric" }),
       minutes: minutesOf(recs),
       workouts: recs.length,
     });
@@ -123,7 +129,7 @@ export function weeklyTotals(history: WorkoutRecord[], weeks = 8, now = new Date
 }
 
 /** Totals per calendar month for the last `months` months (oldest first) */
-export function monthlyTotals(history: WorkoutRecord[], months = 6, now = new Date()): PeriodPoint[] {
+export function monthlyTotals(history: WorkoutRecord[], months = 6, now = new Date(), locale?: Locale): PeriodPoint[] {
   const out: PeriodPoint[] = [];
   for (let i = months - 1; i >= 0; i--) {
     const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
@@ -133,7 +139,7 @@ export function monthlyTotals(history: WorkoutRecord[], months = 6, now = new Da
       return t >= start.getTime() && t < end.getTime();
     });
     out.push({
-      label: start.toLocaleDateString(undefined, { month: "short" }),
+      label: start.toLocaleDateString(intlOf(locale), { month: "short" }),
       minutes: minutesOf(recs),
       workouts: recs.length,
     });

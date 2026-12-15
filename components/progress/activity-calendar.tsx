@@ -2,13 +2,14 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useI18n } from "@/hooks/use-i18n";
 import { addDays, dayKey, formatDuration } from "@/lib/dates";
+import { WEEKDAYS } from "@/lib/storage";
 import type { WorkoutRecord } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
 export function ActivityCalendar({ history }: { history: WorkoutRecord[] }) {
+  const { t, tn, locale, formatDate, c } = useI18n();
   const today = useMemo(() => new Date(), []);
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [selected, setSelected] = useState<string>(dayKey(today));
@@ -40,13 +41,13 @@ export function ActivityCalendar({ history }: { history: WorkoutRecord[] }) {
     <div>
       <div className="flex items-center justify-between">
         <div>
-          <p className="font-semibold">{month.toLocaleDateString(undefined, { month: "long", year: "numeric" })}</p>
+          <p className="font-semibold">{formatDate(month, { month: "long", year: "numeric" })}</p>
           <p className="text-xs text-muted-foreground">
-            {monthCount} active {monthCount === 1 ? "day" : "days"}
+            {tn("progress.calendar.activeDays", monthCount)}
           </p>
         </div>
         <div className="flex gap-1">
-          <button type="button" onClick={() => shift(-1)} className="grid size-9 place-items-center rounded-full hover:bg-muted" aria-label="Previous month">
+          <button type="button" onClick={() => shift(-1)} className="grid size-9 place-items-center rounded-full hover:bg-muted" aria-label={t("progress.calendar.previous")}>
             <ChevronLeft className="size-5" />
           </button>
           <button
@@ -54,20 +55,23 @@ export function ActivityCalendar({ history }: { history: WorkoutRecord[] }) {
             onClick={() => shift(1)}
             disabled={isCurrentMonth}
             className="grid size-9 place-items-center rounded-full hover:bg-muted disabled:opacity-30"
-            aria-label="Next month"
+            aria-label={t("progress.calendar.next")}
           >
             <ChevronRight className="size-5" />
           </button>
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-7 gap-1 text-center" role="grid" aria-label="Workout calendar">
-        {DOW.map((d) => (
-          <div key={d} role="columnheader" className="pb-1 text-[11px] text-muted-foreground">
-            {d.charAt(0)}
-            <span className="sr-only">{d.slice(1)}</span>
-          </div>
-        ))}
+      <div className="mt-4 grid grid-cols-7 gap-1 text-center" role="grid" aria-label={t("progress.calendar.grid")}>
+        {WEEKDAYS.map((d) => {
+          const short = c.weekday(d).short;
+          return (
+            <div key={d} role="columnheader" className="pb-1 text-[11px] text-muted-foreground">
+              {short.charAt(0)}
+              <span className="sr-only">{short.slice(1)}</span>
+            </div>
+          );
+        })}
         {cells.map((d) => {
           const k = dayKey(d);
           const inMonth = d.getMonth() === month.getMonth();
@@ -81,9 +85,10 @@ export function ActivityCalendar({ history }: { history: WorkoutRecord[] }) {
               disabled={future || !inMonth}
               onClick={() => setSelected(k)}
               aria-selected={selected === k}
-              aria-label={`${d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}: ${
-                count ? `${count} workout${count > 1 ? "s" : ""}` : "no workouts"
-              }`}
+              aria-label={t("progress.calendar.dayLabel", {
+                date: formatDate(d, { weekday: "long", month: "long", day: "numeric" }),
+                status: count ? tn("progress.calendar.workouts", count) : t("progress.calendar.noWorkouts"),
+              })}
               className={cn(
                 "relative mx-auto grid aspect-square w-full max-w-11 place-items-center rounded-full text-sm tabular-nums transition-colors",
                 !inMonth && "invisible",
@@ -107,16 +112,16 @@ export function ActivityCalendar({ history }: { history: WorkoutRecord[] }) {
 
       <div className="mt-4 border-t pt-4" aria-live="polite">
         <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
-          {new Date(`${selected}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}
+          {formatDate(new Date(`${selected}T12:00:00`), { weekday: "long", month: "short", day: "numeric" })}
         </p>
         {selectedRecords.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">No workouts on this day.</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t("progress.calendar.noWorkoutsDay")}</p>
         ) : (
           <ul className="mt-2 flex flex-col gap-1.5">
             {selectedRecords.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-3 text-sm">
-                <span className="truncate">{r.workoutTitle}</span>
-                <span className="shrink-0 text-muted-foreground tabular-nums">{formatDuration(r.durationSec)}</span>
+                <span className="truncate">{c.workoutTitle(r.workoutId, r.workoutTitle)}</span>
+                <span className="shrink-0 text-muted-foreground tabular-nums">{formatDuration(r.durationSec, locale)}</span>
               </li>
             ))}
           </ul>

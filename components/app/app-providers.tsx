@@ -33,9 +33,29 @@ function useThemeSync() {
   }, [theme, ready]);
 }
 
+/** Keeps <html lang> in step with the chosen language; on a first visit, defaults to Amharic on Amharic devices. */
+function useLanguageSync() {
+  const [locale, setLocale, ready] = useLocalStorage(STORAGE_KEYS.language);
+  useEffect(() => {
+    if (!ready) return;
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(STORAGE_KEYS.language);
+    } catch {
+      /* storage blocked */
+    }
+    if (stored === null && (navigator.languages ?? [navigator.language]).some((l) => /^am\b/i.test(l))) {
+      setLocale("am");
+      return;
+    }
+    document.documentElement.lang = locale;
+  }, [locale, ready, setLocale]);
+}
+
 export function AppProviders({ children }: { children: React.ReactNode }) {
   useServiceWorker();
   useThemeSync();
+  useLanguageSync();
   useEffect(() => installAudioUnlock(), []);
   return (
     <TooltipProvider delay={300}>

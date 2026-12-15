@@ -98,6 +98,12 @@ export interface TourState {
   step: number;
 }
 
+/** fitflow_language */
+export type Locale = "en" | "am";
+
+/** fitflow_demo_mode: how exercise demos are shown */
+export type DemoMode = "auto" | "video" | "animation";
+
 export type ExerciseMode = "time" | "reps";
 
 export type PoseId =

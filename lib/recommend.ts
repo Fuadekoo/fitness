@@ -1,6 +1,7 @@
 import { dayKey, weekdayOf } from "./dates";
 import { estimateWorkoutMinutes, WORKOUTS } from "./data/workouts";
-import type { FitnessLevel, Preferences, Workout, WorkoutRecord } from "./types";
+import { translate, type MessageKey } from "./i18n/translate";
+import type { FitnessLevel, Locale, Preferences, Workout, WorkoutRecord } from "./types";
 
 const LEVEL_RANK: Record<FitnessLevel, number> = { beginner: 0, intermediate: 1, advanced: 2 };
 
@@ -31,6 +32,12 @@ export interface Recommendation {
   reason: string;
 }
 
+/** English keeps the raw level id ("beginner"); other languages use the catalog label. */
+function levelWord(level: FitnessLevel | null, locale: Locale): string {
+  if (!level) return translate(locale, "dashboard.reason.currentLevel");
+  return locale === "en" ? level : translate(locale, `catalog.levels.${level}.label` as MessageKey);
+}
+
 function dayIndex(d: Date): number {
   return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 86400000);
 }
@@ -43,6 +50,7 @@ export function todaysRecommendation(
   prefs: Preferences,
   history: WorkoutRecord[],
   now = new Date(),
+  locale: Locale = "en",
 ): Recommendation {
   const isTrainingDay = prefs.preferredDays.length === 0 || prefs.preferredDays.includes(weekdayOf(now));
   const lastId = history[0]?.workoutId;
@@ -51,7 +59,7 @@ export function todaysRecommendation(
   const todayRecord = history.find((r) => dayKey(new Date(r.completedAt)) === dayKey(now));
   if (todayRecord) {
     const done = WORKOUTS.find((w) => w.id === todayRecord.workoutId);
-    if (done) return { workout: done, isTrainingDay, reason: "Done for today. Great work!" };
+    if (done) return { workout: done, isTrainingDay, reason: translate(locale, "dashboard.reason.done") };
   }
 
   if (!isTrainingDay) {
@@ -59,7 +67,7 @@ export function todaysRecommendation(
     return {
       workout: recovery,
       isTrainingDay,
-      reason: "Today is a recovery day in your plan. Light mobility keeps you moving.",
+      reason: translate(locale, "dashboard.reason.recovery"),
     };
   }
 
@@ -72,7 +80,7 @@ export function todaysRecommendation(
     workout: pick,
     isTrainingDay,
     reason: matchesSport
-      ? `Picked for your ${prefs.level ?? "current"} level and favorite activities.`
-      : `Picked to match your goals and ${prefs.minutesPerSession}-minute sessions.`,
+      ? translate(locale, "dashboard.reason.sport", { level: levelWord(prefs.level, locale) })
+      : translate(locale, "dashboard.reason.goals", { minutes: prefs.minutesPerSession }),
   };
 }

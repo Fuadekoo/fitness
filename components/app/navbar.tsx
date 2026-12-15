@@ -3,6 +3,7 @@
 import {
   ChartColumn,
   ChevronDown,
+  CircleHelp,
   Compass,
   Download,
   Dumbbell,
@@ -16,6 +17,7 @@ import {
   UserRound,
   Volume2,
   VolumeX,
+  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -33,24 +35,26 @@ import {
 import { Toggle } from "@/components/ui/toggle";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useFitnessData } from "@/hooks/use-fitness-data";
+import { useI18n } from "@/hooks/use-i18n";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { LEVEL_INFO } from "@/lib/data/catalog";
+import type { MessageKey } from "@/lib/i18n/translate";
 import { todaysRecommendation } from "@/lib/recommend";
 import { playSound } from "@/lib/sound";
 import { STORAGE_KEYS } from "@/lib/storage";
 import { resolveDark } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { startTour } from "@/components/tour/guided-tour";
-import { BRAND, Logo } from "./logo";
+import { LanguageMenu } from "./language-switcher";
+import { Logo } from "./logo";
 import { UserAvatar } from "./user-avatar";
 
-export const NAV_ITEMS = [
-  { href: "/dashboard", label: "Home", icon: House },
-  { href: "/explore", label: "Explore", icon: Compass },
-  { href: "/workouts", label: "Workouts", icon: Dumbbell },
-  { href: "/progress", label: "Progress", icon: ChartColumn },
-  { href: "/profile", label: "Profile", icon: UserRound },
-] as const;
+export const NAV_ITEMS: readonly { href: string; labelKey: MessageKey; icon: LucideIcon }[] = [
+  { href: "/dashboard", labelKey: "shell.navbar.home", icon: House },
+  { href: "/explore", labelKey: "shell.navbar.explore", icon: Compass },
+  { href: "/workouts", labelKey: "shell.navbar.workouts", icon: Dumbbell },
+  { href: "/progress", labelKey: "shell.navbar.progress", icon: ChartColumn },
+  { href: "/profile", labelKey: "shell.navbar.profile", icon: UserRound },
+];
 
 export function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -67,15 +71,16 @@ function IconTip({ label, children }: { label: string; children: React.ReactElem
 
 function SoundToggle() {
   const [sound, setSound] = useLocalStorage(STORAGE_KEYS.sound);
+  const { t } = useI18n();
   return (
-    <IconTip label={sound.enabled ? "Sound on" : "Sound off"}>
+    <IconTip label={sound.enabled ? t("shell.navbar.soundOn") : t("shell.navbar.soundOff")}>
       <Toggle
         pressed={sound.enabled}
         onPressedChange={(enabled) => {
           setSound((s) => ({ ...s, enabled }));
           if (enabled) window.setTimeout(() => playSound("click"), 0);
         }}
-        aria-label="Sound effects"
+        aria-label={t("shell.navbar.soundEffects")}
         className="size-10 rounded-full aria-pressed:bg-transparent aria-pressed:hover:bg-muted"
       >
         {sound.enabled ? <Volume2 className="size-[18px]" /> : <VolumeX className="size-[18px] text-muted-foreground" />}
@@ -88,15 +93,16 @@ function ThemeToggle() {
   const [theme, setTheme, ready] = useLocalStorage(STORAGE_KEYS.theme);
   // "system" resolves to the OS setting; the button flips to the opposite of what you see
   const dark = ready ? resolveDark(theme) : true;
+  const { t } = useI18n();
   return (
-    <IconTip label={dark ? "Switch to light" : "Switch to dark"}>
+    <IconTip label={dark ? t("shell.navbar.switchToLight") : t("shell.navbar.switchToDark")}>
       <button
         type="button"
         onClick={() => {
           setTheme(dark ? "light" : "dark");
           playSound("click");
         }}
-        aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+        aria-label={dark ? t("shell.navbar.switchToLightTheme") : t("shell.navbar.switchToDarkTheme")}
         className={cn(buttonVariants({ variant: "ghost", size: "icon-lg" }), "size-10 rounded-full")}
       >
         {dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
@@ -105,14 +111,34 @@ function ThemeToggle() {
   );
 }
 
+function TourButton() {
+  const { t } = useI18n();
+  return (
+    <IconTip label={t("shell.navbar.appTour")}>
+      <button
+        type="button"
+        onClick={() => {
+          playSound("click");
+          startTour();
+        }}
+        aria-label={t("shell.navbar.startTour")}
+        className={cn(buttonVariants({ variant: "ghost", size: "icon-lg" }), "hidden size-10 rounded-full sm:inline-flex")}
+      >
+        <CircleHelp className="size-[18px]" />
+      </button>
+    </IconTip>
+  );
+}
+
 function AccountMenu() {
   const router = useRouter();
   const { user, prefs } = useFitnessData();
+  const { t, c } = useI18n();
   if (!user) return null;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label="Account menu"
+        aria-label={t("shell.navbar.accountMenu")}
         className="flex items-center gap-1.5 rounded-full p-0.5 pr-1 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-muted"
       >
         <UserAvatar name={user.name} className="size-9" textClassName="text-lg" />
@@ -125,7 +151,7 @@ function AccountMenu() {
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold text-foreground">{user.name}</span>
               <span className="block text-xs font-normal text-muted-foreground">
-                {prefs.level ? `${LEVEL_INFO[prefs.level].label} member` : BRAND.name}
+                {prefs.level ? t("shell.navbar.levelMember", { level: c.level(prefs.level).label }) : t("common.appName")}
               </span>
             </span>
           </DropdownMenuLabel>
@@ -133,24 +159,24 @@ function AccountMenu() {
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuItem className="rounded-lg px-2 py-2" onClick={() => router.push("/profile")}>
-            <UserRound /> Profile
+            <UserRound /> {t("shell.navbar.profile")}
           </DropdownMenuItem>
           <DropdownMenuItem className="rounded-lg px-2 py-2" onClick={() => router.push("/progress")}>
-            <ChartColumn /> My progress
+            <ChartColumn /> {t("shell.navbar.myProgress")}
           </DropdownMenuItem>
           <DropdownMenuItem className="rounded-lg px-2 py-2" onClick={() => router.push("/settings")}>
-            <Settings /> Settings
+            <Settings /> {t("shell.navbar.settings")}
           </DropdownMenuItem>
           <DropdownMenuItem className="rounded-lg px-2 py-2" onClick={() => startTour()}>
-            <MapIcon /> App tour
+            <MapIcon /> {t("shell.navbar.appTour")}
           </DropdownMenuItem>
           <DropdownMenuItem className="rounded-lg px-2 py-2" onClick={() => router.push("/settings#install")}>
-            <Download /> Install the app
+            <Download /> {t("shell.navbar.installApp")}
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem className="rounded-lg px-2 py-2" onClick={() => router.push("/")}>
-          <LogOut /> Back to welcome
+          <LogOut /> {t("shell.navbar.backToWelcome")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -159,6 +185,7 @@ function AccountMenu() {
 
 function TodayButton() {
   const { ready, prefs, history } = useFitnessData();
+  const { t } = useI18n();
   const rec = useMemo(() => (ready ? todaysRecommendation(prefs, history) : null), [ready, prefs, history]);
   if (!rec) return null;
   return (
@@ -167,27 +194,28 @@ function TodayButton() {
       onClick={() => playSound("click")}
       className={cn(buttonVariants({ size: "pill" }), "hidden h-10 xl:inline-flex")}
     >
-      <Play className="size-3.5 fill-current" /> Today&apos;s workout
+      <Play className="size-3.5 fill-current" /> {t("shell.navbar.todaysWorkout")}
     </Link>
   );
 }
 
 /** Sticky, branded top bar for the app. Desktop shows the main links; phones use the bottom tab bar. */
 export function Navbar({ pathname }: { pathname: string }) {
+  const { t } = useI18n();
   return (
     <header className="pt-safe sticky top-0 z-40 border-b bg-background/80 backdrop-blur-xl supports-[backdrop-filter]:bg-background/65">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6 lg:h-[72px] lg:px-8">
         <Link
           href="/dashboard"
-          aria-label={`${BRAND.name}: home`}
+          aria-label={t("shell.navbar.homeLink", { brand: t("common.appName") })}
           className="shrink-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <Logo />
         </Link>
 
-        <nav aria-label="Main" className="mx-auto hidden lg:block">
+        <nav aria-label={t("shell.navbar.mainNav")} className="mx-auto hidden lg:block">
           <ul data-tour="main-nav" className="flex items-center gap-1 rounded-full border bg-card/60 p-1">
-            {NAV_ITEMS.filter((i) => i.href !== "/profile").map(({ href, label, icon: Icon }) => {
+            {NAV_ITEMS.filter((i) => i.href !== "/profile").map(({ href, labelKey, icon: Icon }) => {
               const active = isActive(pathname, href);
               return (
                 <li key={href}>
@@ -202,7 +230,7 @@ export function Navbar({ pathname }: { pathname: string }) {
                     )}
                   >
                     <Icon className="size-4" aria-hidden />
-                    {label}
+                    {t(labelKey)}
                   </Link>
                 </li>
               );
@@ -212,6 +240,8 @@ export function Navbar({ pathname }: { pathname: string }) {
 
         <div data-tour="quick-controls" className="ml-auto flex items-center gap-1 lg:ml-0">
           <TodayButton />
+          <LanguageMenu />
+          <TourButton />
           <SoundToggle />
           <ThemeToggle />
           <span className="mx-1 hidden h-6 w-px bg-border sm:block" aria-hidden />
@@ -224,10 +254,11 @@ export function Navbar({ pathname }: { pathname: string }) {
 
 /** Thumb-friendly tab bar for phones and tablets. */
 export function BottomNav({ pathname }: { pathname: string }) {
+  const { t } = useI18n();
   return (
-    <nav aria-label="Main" className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t bg-background/85 backdrop-blur-xl lg:hidden">
+    <nav aria-label={t("shell.navbar.mainNav")} className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t bg-background/85 backdrop-blur-xl lg:hidden">
       <ul data-tour="main-nav" className="mx-auto grid max-w-lg grid-cols-5">
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+        {NAV_ITEMS.map(({ href, labelKey, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (
             <li key={href}>
@@ -247,7 +278,7 @@ export function BottomNav({ pathname }: { pathname: string }) {
                 >
                   <Icon className="size-[19px]" aria-hidden />
                 </span>
-                {label}
+                {t(labelKey)}
               </Link>
             </li>
           );
