@@ -2,10 +2,25 @@
 
 import { Database, Download, Monitor, Moon, RotateCcw, Sun, Volume2, VolumeX } from "lucide-react";
 import { useId, useState } from "react";
-import { useToast } from "@/components/app/toast";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/confirm-dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useCloseOnHide } from "@/hooks/use-close-on-hide";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { playSound } from "@/lib/sound";
 import { clearAll, exportAll, STORAGE_KEYS } from "@/lib/storage";
@@ -24,12 +39,14 @@ export function SettingsCard({
   className?: string;
 }) {
   return (
-    <section className={cn("rounded-3xl border bg-card p-5 sm:p-6", className)} aria-label={title}>
-      <h2 className="mb-4 flex items-center gap-2 font-semibold">
-        <Icon className="size-4 text-lime-ink" aria-hidden /> {title}
-      </h2>
-      {children}
-    </section>
+    <Card className={cn("rounded-3xl py-5 [--card-spacing:--spacing(5)] sm:[--card-spacing:--spacing(6)] sm:py-6", className)} aria-label={title} role="region">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base font-semibold">
+          <Icon className="size-4 text-lime-ink" aria-hidden /> {title}
+        </CardTitle>
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </Card>
   );
 }
 
@@ -40,10 +57,10 @@ export function SoundSettings() {
   return (
     <SettingsCard title="Sound" icon={sound.enabled ? Volume2 : VolumeX}>
       <div className="flex items-center justify-between gap-4">
-        <label htmlFor={switchId} className="text-sm">
-          <span className="block font-medium">Sound effects</span>
-          <span className="block text-xs text-muted-foreground">Coaching beeps, rest alerts and celebrations</span>
-        </label>
+        <Label htmlFor={switchId} className="flex-col items-start gap-0.5">
+          <span className="font-medium">Sound effects</span>
+          <span className="text-xs font-normal text-muted-foreground">Coaching beeps, rest alerts and celebrations</span>
+        </Label>
         <Switch
           id={switchId}
           checked={sound.enabled}
@@ -54,21 +71,19 @@ export function SoundSettings() {
         />
       </div>
       <div className={cn("mt-5 flex items-center gap-4", !sound.enabled && "pointer-events-none opacity-40")}>
-        <label htmlFor={volumeId} className="w-16 shrink-0 text-sm font-medium">
+        <Label id={volumeId} className="w-16 shrink-0">
           Volume
-        </label>
-        <input
-          id={volumeId}
-          type="range"
+        </Label>
+        <Slider
+          aria-labelledby={volumeId}
           min={0}
           max={1}
           step={0.1}
-          value={sound.volume}
+          value={[sound.volume]}
           disabled={!sound.enabled}
-          onChange={(e) => setSound((s) => ({ ...s, volume: Number(e.target.value) }))}
-          onPointerUp={() => playSound("countdown")}
-          onKeyUp={() => playSound("countdown")}
-          className="h-2 flex-1 cursor-pointer accent-[var(--lime-ink)]"
+          onValueChange={(v) => setSound((s) => ({ ...s, volume: Array.isArray(v) ? v[0] : v }))}
+          onValueCommitted={() => playSound("countdown")}
+          className="flex-1"
         />
         <Button variant="outline" size="pill" className="h-9" onClick={() => playSound("success")} disabled={!sound.enabled}>
           Test
@@ -88,35 +103,35 @@ export function ThemeSettings() {
   const [theme, setTheme] = useLocalStorage(STORAGE_KEYS.theme);
   return (
     <SettingsCard title="Appearance" icon={theme === "light" ? Sun : Moon}>
-      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Theme">
+      <ToggleGroup
+        aria-label="Theme"
+        value={[theme]}
+        onValueChange={(v) => {
+          // single select: ignore attempts to un-press the active theme
+          const next = v[0] as ThemeMode | undefined;
+          if (!next) return;
+          setTheme(next);
+          playSound("click");
+        }}
+        variant="chip"
+        spacing={2}
+        className="grid w-full grid-cols-3"
+      >
         {THEMES.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            role="radio"
-            aria-checked={theme === id}
-            onClick={() => {
-              setTheme(id);
-              playSound("click");
-            }}
-            className={cn(
-              "flex flex-col items-center gap-2 rounded-2xl border py-4 text-sm font-medium transition-colors",
-              theme === id ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted",
-            )}
-          >
-            <Icon className="size-5" aria-hidden />
+          <ToggleGroupItem key={id} value={id} variant="chip" className="h-auto flex-col gap-2 rounded-2xl py-4 [&_svg:not([class*='size-'])]:size-5">
+            <Icon aria-hidden />
             {label}
-          </button>
+          </ToggleGroupItem>
         ))}
-      </div>
+      </ToggleGroup>
     </SettingsCard>
   );
 }
 
 export function DataSettings() {
-  const toast = useToast();
   const [history] = useLocalStorage(STORAGE_KEYS.history);
   const [confirm, setConfirm] = useState(false);
+  useCloseOnHide(() => setConfirm(false));
 
   const onExport = () => {
     try {
@@ -125,14 +140,14 @@ export function DataSettings() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `fitflow-data-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `landmark-fitness-data-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      toast("Your data was exported");
+      toast.success("Your data was exported");
     } catch {
-      toast("Export failed. Please try again.", "error");
+      toast.error("Export failed. Please try again.");
     }
   };
 
@@ -147,7 +162,7 @@ export function DataSettings() {
   return (
     <SettingsCard title="Your data" icon={Database}>
       <p className="text-sm text-muted-foreground">
-        FitFlow stores everything in this browser&apos;s LocalStorage, on this device only. There is no account and no cloud
+        Landmark stores everything in this browser&apos;s LocalStorage, on this device only. There is no account and no cloud
         sync: other browsers or devices won&apos;t see your progress, and clearing site data erases it. Export a backup to
         keep a copy.
       </p>
@@ -158,26 +173,27 @@ export function DataSettings() {
         <Button variant="outline" size="pill" onClick={onExport}>
           <Download /> Export data (JSON)
         </Button>
-        <Button variant="destructive" size="pill" onClick={() => setConfirm(true)}>
-          <RotateCcw /> Reset application
-        </Button>
+        <AlertDialog open={confirm} onOpenChange={setConfirm}>
+          <AlertDialogTrigger render={<Button variant="destructive" size="pill" />}>
+            <RotateCcw /> Reset application
+          </AlertDialogTrigger>
+          <AlertDialogContent className="rounded-3xl p-6">
+            <AlertDialogHeader>
+              <AlertDialogTitle className="font-display text-3xl font-extrabold uppercase italic">Reset Landmark?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This permanently deletes your name, preferences, workout history, achievements and settings from this device.
+                Consider exporting your data first.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter className="-mx-6 -mb-6 rounded-b-3xl p-6">
+              <AlertDialogCancel size="pill">Cancel</AlertDialogCancel>
+              <AlertDialogAction size="pill" variant="destructive" onClick={onReset}>
+                Delete everything
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
-
-      <Dialog
-        open={confirm}
-        onClose={() => setConfirm(false)}
-        title="Reset FitFlow?"
-        description="This permanently deletes your name, preferences, workout history, achievements and settings from this device. Consider exporting your data first."
-      >
-        <div className="flex flex-col gap-2">
-          <Button size="xl" variant="destructive" onClick={onReset}>
-            Delete everything
-          </Button>
-          <Button size="xl" variant="outline" onClick={() => setConfirm(false)}>
-            Cancel
-          </Button>
-        </div>
-      </Dialog>
     </SettingsCard>
   );
 }

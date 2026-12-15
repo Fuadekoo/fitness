@@ -5,35 +5,34 @@ import Link from "next/link";
 import { PageHeader } from "@/components/app/app-shell";
 import { InstallCard } from "@/components/app/install-card";
 import { isLocalUrl, QrCode, useAppUrl } from "@/components/app/qr-code";
-import { useToast } from "@/components/app/toast";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DataSettings, SettingsCard, SoundSettings, ThemeSettings } from "./settings-sections";
 
 function ShareCard() {
   const url = useAppUrl();
-  const toast = useToast();
   if (!url) return null;
 
   const share = async () => {
-    const data = { title: "FitFlow", text: "Train with me on FitFlow", url };
+    const data = { title: "Landmark Fitness Center", text: "Train with me at Landmark Fitness Center", url };
     try {
       if (navigator.share) {
         await navigator.share(data);
         return;
       }
       await navigator.clipboard.writeText(url);
-      toast("Link copied");
+      toast.success("Link copied");
     } catch (e) {
-      if ((e as DOMException)?.name !== "AbortError") toast("Couldn't share the link", "error");
+      if ((e as DOMException)?.name !== "AbortError") toast.error("Couldn't share the link");
     }
   };
 
   return (
-    <SettingsCard title="Share FitFlow" icon={QrIcon}>
+    <SettingsCard title="Share Landmark" icon={QrIcon}>
       <div className="flex flex-col items-center gap-5 sm:flex-row">
         <QrCode value={url} className="size-40 shrink-0" />
         <div className="text-center sm:text-left">
-          <p className="text-sm text-muted-foreground">Scan this code with a phone camera to open FitFlow.</p>
+          <p className="text-sm text-muted-foreground">Scan this code with a phone camera to open Landmark.</p>
           <p className="mt-1 text-xs break-all text-muted-foreground">{url}</p>
           {isLocalUrl(url) && (
             <p className="mt-2 text-xs text-muted-foreground">
@@ -67,7 +66,9 @@ export function SettingsView() {
         <ThemeSettings />
       </div>
 
-      <InstallCard />
+      <div id="install" className="scroll-mt-24">
+        <InstallCard />
+      </div>
       <ShareCard />
       <DataSettings />
 
@@ -78,7 +79,7 @@ export function SettingsView() {
             Pages you&apos;ve opened are saved for offline use once the app is installed or the service worker is active.
             Your workout data never leaves this device.
           </li>
-          <li>FitFlow is general fitness guidance, not medical advice. Stop if you feel pain or dizziness.</li>
+          <li>Landmark is general fitness guidance, not medical advice. Stop if you feel pain or dizziness.</li>
           <li className="text-xs">Version 1.0</li>
         </ul>
       </SettingsCard>

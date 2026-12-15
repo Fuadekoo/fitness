@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 export function StatTile({
@@ -17,7 +18,7 @@ export function StatTile({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col rounded-3xl border bg-card p-4 sm:p-5", className)}>
+    <Card className={cn("gap-0 rounded-3xl px-4 py-4 sm:px-5 sm:py-5", className)}>
       <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
         <Icon className="size-4 text-lime-ink" aria-hidden />
         {label}
@@ -27,7 +28,7 @@ export function StatTile({
         {unit && <span className="text-sm text-muted-foreground">{unit}</span>}
       </span>
       {hint && <span className="mt-1 text-xs text-muted-foreground">{hint}</span>}
-    </div>
+    </Card>
   );
 }
 

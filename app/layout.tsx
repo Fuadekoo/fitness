@@ -15,10 +15,10 @@ const display = Barlow_Condensed({
 });
 
 export const metadata: Metadata = {
-  title: { default: "FitFlow – Smart Fitness & Sports", template: "%s · FitFlow" },
+  title: { default: "Landmark Fitness Center – Train, Track, Transform", template: "%s · Landmark Fitness Center" },
   description: "Personalized workouts, guided sessions and progress tracking for every sport. Install it on your phone.",
-  applicationName: "FitFlow",
-  appleWebApp: { capable: true, title: "FitFlow", statusBarStyle: "black-translucent" },
+  applicationName: "Landmark Fitness Center",
+  appleWebApp: { capable: true, title: "Landmark", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
   icons: {
     icon: [{ url: "/icons/favicon.svg", type: "image/svg+xml" }, { url: "/icons/icon-192.png", sizes: "192x192" }],

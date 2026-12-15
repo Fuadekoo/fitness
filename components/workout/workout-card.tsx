@@ -1,6 +1,7 @@
 import { Clock, ListOrdered } from "lucide-react";
 import Link from "next/link";
 import { ActivityArt } from "@/components/illustrations/activity-art";
+import { Badge } from "@/components/ui/badge";
 import { activityName } from "@/lib/data/activities";
 import { LEVEL_INFO } from "@/lib/data/catalog";
 import { estimateWorkoutMinutes } from "@/lib/data/workouts";
@@ -9,12 +10,7 @@ import { cn } from "@/lib/utils";
 
 export function LevelBadge({ level, className }: { level: Workout["level"]; className?: string }) {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-[11px] font-semibold tracking-wide uppercase",
-        className,
-      )}
-    >
+    <Badge variant="secondary" className={cn("h-6 gap-1 px-2.5 text-[11px] font-semibold tracking-wide uppercase", className)}>
       <span className="flex items-end gap-px" aria-hidden>
         {[1, 2, 3].map((b) => (
           <span
@@ -28,7 +24,7 @@ export function LevelBadge({ level, className }: { level: Workout["level"]; clas
         ))}
       </span>
       {LEVEL_INFO[level].label}
-    </span>
+    </Badge>
   );
 }
 

@@ -1,3 +1,4 @@
+import { Skeleton } from "@/components/ui/skeleton";
 import { LogoMark } from "./logo";
 
 export function FullScreenLoader({ label = "Loading…" }: { label?: string }) {
@@ -9,6 +10,7 @@ export function FullScreenLoader({ label = "Loading…" }: { label?: string }) {
   );
 }
 
+/** Placeholder block while LocalStorage data hydrates (shadcn Skeleton). */
 export function SectionSkeleton({ className = "h-40" }: { className?: string }) {
-  return <div className={`animate-pulse rounded-3xl bg-muted ${className}`} aria-hidden />;
+  return <Skeleton className={`rounded-3xl ${className}`} aria-hidden />;
 }

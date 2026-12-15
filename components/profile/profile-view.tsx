@@ -6,7 +6,8 @@ import { useId, useState } from "react";
 import { PageHeader } from "@/components/app/app-shell";
 import { ACTIVITY_ICONS, GOAL_ICONS } from "@/components/app/icons";
 import { SectionSkeleton } from "@/components/app/loader";
-import { useToast } from "@/components/app/toast";
+import { UserAvatar } from "@/components/app/user-avatar";
+import { toast } from "sonner";
 import {
   AvailabilityPicker,
   availabilityValid,
@@ -15,7 +16,17 @@ import {
   SportPicker,
 } from "@/components/onboarding/pickers";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/confirm-dialog";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { useCloseOnHide } from "@/hooks/use-close-on-hide";
 import { Input } from "@/components/ui/input";
 import { useFitnessData } from "@/hooks/use-fitness-data";
 import { activityName } from "@/lib/data/activities";
@@ -26,6 +37,14 @@ import { cleanName, NAME_MAX, validateName } from "@/lib/validation";
 import { DataSettings, SoundSettings, ThemeSettings } from "./settings-sections";
 
 type Section = "name" | "goals" | "sports" | "level" | "availability";
+
+const DESCRIPTIONS: Record<Section, string> = {
+  name: "This is how Landmark greets you.",
+  goals: "Pick as many as you like.",
+  sports: "Your favorites shape your recommendations.",
+  level: "We use this to match workout difficulty.",
+  availability: "We plan your week around these days.",
+};
 
 const TITLES: Record<Section, string> = {
   name: "Edit name",
@@ -49,7 +68,8 @@ function Row({ label, onEdit, children }: { label: string; onEdit: () => void; c
   );
 }
 
-function EditDialog({
+/** Form shown inside the shadcn Dialog; remounted (fresh draft) each time the dialog opens. */
+function EditForm({
   section,
   onClose,
 }: {
@@ -57,7 +77,6 @@ function EditDialog({
   onClose: () => void;
 }) {
   const { user, setUser, prefs, setPrefs } = useFitnessData();
-  const toast = useToast();
   const [draft, setDraft] = useState<Preferences>(prefs);
   const [name, setName] = useState(user?.name ?? "");
   const [touched, setTouched] = useState(false);
@@ -81,24 +100,27 @@ function EditDialog({
     if (section === "name" && user) setUser({ ...user, name: cleanName(name) });
     else setPrefs(draft);
     playSound("step");
-    toast("Profile updated");
+    toast.success("Profile updated");
     onClose();
   };
 
   return (
-    <Dialog open onClose={onClose} title={TITLES[section]} className="max-h-[90dvh] max-w-xl overflow-y-auto">
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          save();
-        }}
-        noValidate
-      >
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        save();
+      }}
+      noValidate
+      className="flex min-h-0 flex-1 flex-col"
+    >
+      <DialogHeader className="p-6 pb-4">
+        <DialogTitle className="font-display text-3xl leading-none font-extrabold uppercase italic">{TITLES[section]}</DialogTitle>
+        <DialogDescription>{DESCRIPTIONS[section]}</DialogDescription>
+      </DialogHeader>
+      <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
         {section === "name" && (
           <div>
-            <label htmlFor={nameId} className="text-sm font-medium">
-              Your name
-            </label>
+            <Label htmlFor={nameId}>Your name</Label>
             <Input
               id={nameId}
               value={name}
@@ -117,22 +139,28 @@ function EditDialog({
         {section === "availability" && (
           <AvailabilityPicker value={draft} onChange={(v) => setDraft((d) => ({ ...d, ...v }))} />
         )}
-        <div className="sticky bottom-0 -mx-6 mt-6 flex gap-2 border-t bg-popover px-6 pt-4 pb-1">
-          <Button type="button" variant="outline" size="xl" className="flex-1" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit" size="xl" className="flex-1" disabled={section !== "name" && !valid}>
-            Save
-          </Button>
-        </div>
-      </form>
-    </Dialog>
+      </div>
+      <DialogFooter className="m-0 flex-row rounded-b-3xl p-4 sm:p-5">
+        <DialogClose render={<Button type="button" variant="outline" size="xl" className="flex-1" />}>Cancel</DialogClose>
+        <Button type="submit" size="xl" className="flex-1" disabled={section !== "name" && !valid}>
+          Save
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }
 
 export function ProfileView() {
   const { ready, user, prefs, stats } = useFitnessData();
-  const [editing, setEditing] = useState<Section | null>(null);
+  const [section, setSection] = useState<Section>("name");
+  const [open, setOpen] = useState(false);
+  const [openCount, setOpenCount] = useState(0);
+  useCloseOnHide(() => setOpen(false));
+  const setEditing = (s: Section) => {
+    setSection(s);
+    setOpenCount((n) => n + 1);
+    setOpen(true);
+  };
 
   if (!ready || !user) {
     return (
@@ -160,9 +188,7 @@ export function ProfileView() {
       />
 
       <section className="flex items-center gap-5 rounded-[2rem] border bg-card p-5 sm:p-6">
-        <span className="grid size-20 shrink-0 place-items-center rounded-full bg-lime font-display text-5xl font-extrabold text-black uppercase italic">
-          {user.name.charAt(0)}
-        </span>
+        <UserAvatar name={user.name} className="size-20" textClassName="text-5xl font-extrabold italic" />
         <div className="min-w-0 flex-1">
           <h2 className="truncate font-display text-4xl leading-none font-extrabold uppercase italic">{user.name}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -175,7 +201,7 @@ export function ProfileView() {
             </p>
           )}
         </div>
-        <Button variant="outline" size="pill" onClick={() => setEditing("name")}>
+        <Button variant="outline" size="pill" onClick={() => setEditing("name")} aria-label="Edit name">
           <Pencil /> <span className="hidden sm:inline">Edit</span>
         </Button>
       </section>
@@ -237,7 +263,11 @@ export function ProfileView() {
         <ChevronRight className="size-5 text-muted-foreground" aria-hidden />
       </Link>
 
-      {editing && <EditDialog key={editing} section={editing} onClose={() => setEditing(null)} />}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden rounded-3xl p-0 sm:max-w-xl">
+          <EditForm key={openCount} section={section} onClose={() => setOpen(false)} />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

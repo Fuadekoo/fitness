@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "FitFlow – Smart Fitness & Sports",
-    short_name: "FitFlow",
+    name: "Landmark Fitness Center",
+    short_name: "Landmark",
     description: "Personalized workouts, guided sessions and progress tracking for every sport.",
     start_url: "/?source=pwa",
     scope: "/",

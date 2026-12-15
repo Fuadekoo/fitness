@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { InstallCard } from "@/components/app/install-card";
-import { Logo } from "@/components/app/logo";
+import { BRAND, Logo } from "@/components/app/logo";
 import { isLocalUrl, QrCode, useAppUrl } from "@/components/app/qr-code";
 import { ActivityArt } from "@/components/illustrations/activity-art";
 import { buttonVariants } from "@/components/ui/button";
@@ -21,6 +21,43 @@ const FEATURES = [
   { icon: ChartColumn, title: "See your progress", text: "Streaks, weekly minutes and a calendar of every session." },
   { icon: WifiOff, title: "Works offline", text: "Install it and train anywhere, even without signal." },
 ];
+
+const SECTIONS = [
+  { href: "#features", label: "Features" },
+  { href: "#install", label: "Install" },
+];
+
+function WelcomeNav({ returning, inProgress }: { returning: boolean; inProgress: boolean }) {
+  return (
+    <header className="pt-safe sticky top-0 z-40 border-b border-border/60 bg-background/70 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+        <Link href="/" aria-label={`${BRAND.name} home`} className="rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+          <Logo />
+        </Link>
+        <nav aria-label="Sections" className="hidden items-center gap-1 rounded-full border bg-card/60 p-1 md:flex">
+          {SECTIONS.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="rounded-full px-4 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              {item.label}
+            </a>
+          ))}
+        </nav>
+        {returning ? (
+          <Link href="/dashboard" onClick={() => playSound("click")} className={buttonVariants({ size: "pill" })}>
+            Open app <ArrowRight />
+          </Link>
+        ) : (
+          <Link href="/onboarding" onClick={() => playSound("welcome")} className={buttonVariants({ size: "pill" })}>
+            {inProgress ? "Continue setup" : "Get started"} <ArrowRight />
+          </Link>
+        )}
+      </div>
+    </header>
+  );
+}
 
 function HeroVisual() {
   return (
@@ -49,7 +86,7 @@ function ShareQr() {
         <p className="flex items-center gap-2 font-semibold">
           <Smartphone className="size-4 text-lime-ink" aria-hidden /> Scan to open on your phone
         </p>
-        <p className="mt-1 text-sm text-muted-foreground">Point your camera at the code, then install FitFlow from your browser.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Point your camera at the code, then install Landmark from your browser.</p>
         {isLocalUrl(url) && (
           <p className="mt-2 text-xs text-muted-foreground">
             This code points to <code>{url}</code>, which phones can&apos;t reach. Deploy the app or set{" "}
@@ -76,22 +113,15 @@ export function WelcomeScreen() {
   const inProgress = ready && !onboarding.completed && (onboarding.step > 0 || user !== null);
 
   return (
-    <div className="relative min-h-dvh overflow-hidden">
+    <div className="relative min-h-dvh overflow-x-clip">
       <div className="bg-grid pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" aria-hidden />
-      <div className="pt-safe relative mx-auto flex max-w-6xl flex-col px-5 pb-16 sm:px-8">
-        <header className="flex items-center justify-between py-5">
-          <Logo />
-          {returning && (
-            <Link href="/dashboard" className={buttonVariants({ variant: "ghost", size: "pill" })}>
-              Open app
-            </Link>
-          )}
-        </header>
+      <WelcomeNav returning={returning} inProgress={inProgress} />
+      <div className="relative mx-auto flex max-w-6xl flex-col px-5 pb-16 sm:px-8">
 
         <section className="grid items-center gap-12 pt-6 lg:grid-cols-[1.1fr_1fr] lg:gap-16 lg:pt-14">
           <div className="animate-rise">
             <p className="mb-4 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium text-muted-foreground">
-              <span className="size-1.5 rounded-full bg-lime" aria-hidden /> Your personal fitness & sports coach
+              <span className="size-1.5 rounded-full bg-lime" aria-hidden /> {BRAND.name} · your personal coach
             </p>
             <h1 className="font-display text-[3.4rem] leading-[0.88] font-extrabold uppercase italic sm:text-7xl lg:text-8xl">
               {returning ? (
@@ -109,7 +139,7 @@ export function WelcomeScreen() {
               )}
             </h1>
             <p className="mt-6 max-w-md text-base text-muted-foreground sm:text-lg">
-              FitFlow builds a plan around your goals and favorite sports, then guides you through every rep, rest and
+              Landmark builds a plan around your goals and favorite sports, then guides you through every rep, rest and
               stretch, right from your phone.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -141,7 +171,7 @@ export function WelcomeScreen() {
           <HeroVisual />
         </section>
 
-        <section className="mt-24 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Features">
+        <section id="features" className="mt-24 scroll-mt-24 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Features">
           {FEATURES.map(({ icon: Icon, title, text }) => (
             <div key={title} className="rounded-3xl border bg-card p-5">
               <span className="grid size-10 place-items-center rounded-2xl bg-primary text-primary-foreground">
@@ -153,11 +183,11 @@ export function WelcomeScreen() {
           ))}
         </section>
 
-        <section id="install" className="mt-16 scroll-mt-6 grid gap-4 lg:grid-cols-2" aria-label="Install the app">
+        <section id="install" className="mt-16 scroll-mt-24 grid gap-4 lg:grid-cols-2" aria-label="Install the app">
           <div>
-            <h2 className="font-display text-3xl font-extrabold uppercase italic sm:text-4xl">Put FitFlow on your phone</h2>
+            <h2 className="font-display text-3xl font-extrabold uppercase italic sm:text-4xl">Put Landmark on your phone</h2>
             <p className="mt-2 max-w-md text-sm text-muted-foreground">
-              FitFlow is a Progressive Web App. Install it from your browser in seconds, with no app store needed. It
+              Landmark is a Progressive Web App. Install it from your browser in seconds, with no app store needed. It
               opens full screen like a native app. Prefer not to? Everything works in the browser too.
             </p>
             <div className="mt-6">

@@ -5,7 +5,8 @@ import { useLocalStorage } from "@/hooks/use-local-storage";
 import { installAudioUnlock } from "@/lib/sound";
 import { STORAGE_KEYS } from "@/lib/storage";
 import { applyTheme } from "@/lib/theme";
-import { ToastProvider } from "./toast";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 
 function useServiceWorker() {
   useEffect(() => {
@@ -35,5 +36,10 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   useServiceWorker();
   useThemeSync();
   useEffect(() => installAudioUnlock(), []);
-  return <ToastProvider>{children}</ToastProvider>;
+  return (
+    <TooltipProvider delay={300}>
+      {children}
+      <Toaster position="top-center" offset={{ top: "max(1rem, env(safe-area-inset-top))" }} />
+    </TooltipProvider>
+  );
 }

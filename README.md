@@ -1,4 +1,4 @@
-# FitFlow – Smart Fitness & Sports PWA
+# Landmark Fitness Center – Fitness & Sports PWA
 
 Mobile-first fitness app: onboarding, personalized daily workouts, a guided workout player, progress tracking and offline support. Built with Next.js 16 (App Router, Cache Components), TypeScript, Tailwind v4, shadcn/ui (Base UI), Lucide and Recharts. There's no backend: all data lives in the browser's LocalStorage.
 

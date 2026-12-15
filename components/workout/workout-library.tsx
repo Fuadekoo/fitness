@@ -4,6 +4,8 @@ import { Dumbbell } from "lucide-react";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/app/app-shell";
 import { buttonVariants } from "@/components/ui/button";
+import { Toggle } from "@/components/ui/toggle";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { LEVEL_INFO } from "@/lib/data/catalog";
 import { estimateWorkoutMinutes, WORKOUTS } from "@/lib/data/workouts";
@@ -21,21 +23,6 @@ const LENGTHS: { id: LengthFilter; label: string; test: (m: number) => boolean }
   { id: "long", label: "Over 35 min", test: (m) => m > 35 },
 ];
 
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={cn(
-        "shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors",
-        on ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
 
 export function WorkoutLibrary() {
   const [prefs, , ready] = useLocalStorage(STORAGE_KEYS.preferences);
@@ -79,28 +66,43 @@ export function WorkoutLibrary() {
           {filtered ? `${list.length} ${list.length === 1 ? "workout" : "workouts"}` : "All workouts"}
         </h2>
         <div className="flex flex-col gap-2">
-          <div className="no-scrollbar flex gap-2 overflow-x-auto" role="group" aria-label="Filter by level">
-            <Chip on={level === "all"} onClick={() => setLevel("all")}>
-              All levels
-            </Chip>
-            {LEVELS.map((l) => (
-              <Chip key={l} on={level === l} onClick={() => setLevel(l)}>
-                {LEVEL_INFO[l].label}
-              </Chip>
-            ))}
+          <div className="no-scrollbar flex gap-2 overflow-x-auto">
+            <ToggleGroup
+              aria-label="Filter by level"
+              value={[level]}
+              onValueChange={(v) => setLevel((v[0] as FitnessLevel | "all" | undefined) ?? "all")}
+              variant="chip"
+              size="chip"
+            >
+              <ToggleGroupItem value="all" variant="chip" size="chip">
+                All levels
+              </ToggleGroupItem>
+              {LEVELS.map((l) => (
+                <ToggleGroupItem key={l} value={l} variant="chip" size="chip">
+                  {LEVEL_INFO[l].label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
             {prefs.sports.length > 0 && (
-              <Chip on={mine} onClick={() => setMine((m) => !m)}>
+              <Toggle pressed={mine} onPressedChange={setMine} variant="chip" size="chip" className="shrink-0">
                 My activities
-              </Chip>
+              </Toggle>
             )}
           </div>
-          <div className="no-scrollbar flex gap-2 overflow-x-auto" role="group" aria-label="Filter by length">
+          <ToggleGroup
+            aria-label="Filter by length"
+            value={[length]}
+            onValueChange={(v) => setLength((v[0] as LengthFilter | undefined) ?? "any")}
+            variant="chip"
+            size="chip"
+            className="no-scrollbar w-full overflow-x-auto"
+          >
             {LENGTHS.map((l) => (
-              <Chip key={l.id} on={length === l.id} onClick={() => setLength(l.id)}>
+              <ToggleGroupItem key={l.id} value={l.id} variant="chip" size="chip">
                 {l.label}
-              </Chip>
+              </ToggleGroupItem>
             ))}
-          </div>
+          </ToggleGroup>
         </div>
 
         {list.length === 0 ? (

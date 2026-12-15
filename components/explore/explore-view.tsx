@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/app/app-shell";
 import { ActivityArt } from "@/components/illustrations/activity-art";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { LevelBadge } from "@/components/workout/workout-card";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { starterWorkout } from "@/lib/activity-helpers";
@@ -105,22 +106,20 @@ export function ExploreView() {
             </button>
           )}
         </div>
-        <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto" role="group" aria-label="Filter by category">
+        <ToggleGroup
+          aria-label="Filter by category"
+          value={[filter]}
+          onValueChange={(v) => setFilter((v[0] as Filter | undefined) ?? "all")}
+          variant="chip"
+          size="chip"
+          className="no-scrollbar mt-3 w-full overflow-x-auto"
+        >
           {filters.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setFilter(f.id)}
-              aria-pressed={filter === f.id}
-              className={cn(
-                "shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors",
-                filter === f.id ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted",
-              )}
-            >
+            <ToggleGroupItem key={f.id} value={f.id} variant="chip" size="chip">
               {f.label}
-            </button>
+            </ToggleGroupItem>
           ))}
-        </div>
+        </ToggleGroup>
       </div>
 
       <p className="sr-only" aria-live="polite">

@@ -1,5 +1,5 @@
 /**
- * Centralized, SSR-safe LocalStorage access for FitFlow.
+ * Centralized, SSR-safe LocalStorage access for Landmark.
  *
  * Every key has a sanitizer that turns whatever is stored (possibly missing,
  * corrupted or from an older version) into a valid typed value. Components
@@ -310,7 +310,7 @@ export function updateKey<K extends StorageKey>(
 // ---------- export / reset ----------
 
 export interface ExportFile {
-  app: "FitFlow";
+  app: "Landmark Fitness Center";
   version: 1;
   exportedAt: string;
   data: Partial<StorageSchema>;
@@ -321,7 +321,7 @@ export function exportAll(): ExportFile {
   (Object.values(STORAGE_KEYS) as StorageKey[]).forEach((k) => {
     data[k] = readKey(k);
   });
-  return { app: "FitFlow", version: 1, exportedAt: new Date().toISOString(), data: data as Partial<StorageSchema> };
+  return { app: "Landmark Fitness Center", version: 1, exportedAt: new Date().toISOString(), data: data as Partial<StorageSchema> };
 }
 
 export function clearAll(): void {

@@ -1,4 +1,4 @@
-/* FitFlow service worker
+/* Landmark service worker
  *
  * What is cached:
  *  - Hashed build assets (/_next/static/*): cache-first, they never change.
@@ -8,7 +8,7 @@
  *    is rendered in the browser, so cached pages never show stale progress.
  * What is never cached: non-GET requests, other origins, RSC/data requests.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC_CACHE = `fitflow-static-${VERSION}`;
 const PAGE_CACHE = `fitflow-pages-${VERSION}`;
 const OFFLINE_URL = "/offline";

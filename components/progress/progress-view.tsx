@@ -5,9 +5,20 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/app/app-shell";
 import { SectionSkeleton } from "@/components/app/loader";
-import { useToast } from "@/components/app/toast";
+import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/confirm-dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useCloseOnHide } from "@/hooks/use-close-on-hide";
 import { useFitnessData } from "@/hooks/use-fitness-data";
 import { ACHIEVEMENTS } from "@/lib/achievements";
 import { activityName } from "@/lib/data/activities";
@@ -45,9 +56,9 @@ function groupByDate(history: WorkoutRecord[]) {
 
 export function ProgressView() {
   const { ready, history, stats, progress } = useFitnessData();
-  const toast = useToast();
   const [range, setRange] = useState<Range>("week");
   const [toDelete, setToDelete] = useState<WorkoutRecord | null>(null);
+  useCloseOnHide(() => setToDelete(null));
   const [showAll, setShowAll] = useState(false);
 
   const chart = useMemo(() => {
@@ -127,23 +138,15 @@ export function ProgressView() {
           <h2 id="activity-title" className="font-semibold">
             Activity
           </h2>
-          <div className="mt-3 mb-14 flex gap-1 rounded-full bg-muted p-1" role="tablist" aria-label="Time range">
-            {RANGES.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                role="tab"
-                aria-selected={range === r.id}
-                onClick={() => setRange(r.id)}
-                className={cn(
-                  "flex-1 rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
-                  range === r.id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground",
-                )}
-              >
-                {r.label}
-              </button>
-            ))}
-          </div>
+          <Tabs value={range} onValueChange={(v) => setRange(v as Range)} className="mt-3 mb-14">
+            <TabsList aria-label="Time range" className="h-10! w-full rounded-full p-1">
+              {RANGES.map((r) => (
+                <TabsTrigger key={r.id} value={r.id} className="rounded-full data-active:bg-background">
+                  {r.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
           <SimpleBarChart key={range} title={chart.title} unit={chart.unit} data={chart.data} height={240} />
         </section>
 
@@ -279,29 +282,30 @@ export function ProgressView() {
         )}
       </section>
 
-      <Dialog
-        open={toDelete !== null}
-        onClose={() => setToDelete(null)}
-        title="Delete workout?"
-        description={toDelete ? `“${toDelete.workoutTitle}” will be removed from your history and stats.` : undefined}
-      >
-        <div className="flex flex-col gap-2">
-          <Button
-            size="xl"
-            variant="destructive"
-            onClick={() => {
-              if (toDelete) deleteRecord(toDelete.id);
-              setToDelete(null);
-              toast("Workout removed from history");
-            }}
-          >
-            Delete
-          </Button>
-          <Button size="xl" variant="outline" onClick={() => setToDelete(null)}>
-            Cancel
-          </Button>
-        </div>
-      </Dialog>
+      <AlertDialog open={toDelete !== null} onOpenChange={(open) => !open && setToDelete(null)}>
+        <AlertDialogContent className="rounded-3xl p-6">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-display text-3xl font-extrabold uppercase italic">Delete workout?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {toDelete ? `“${toDelete.workoutTitle}” will be removed from your history and stats.` : null}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="-mx-6 -mb-6 rounded-b-3xl p-6">
+            <AlertDialogCancel size="pill">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              size="pill"
+              variant="destructive"
+              onClick={() => {
+                if (toDelete) deleteRecord(toDelete.id);
+                setToDelete(null);
+                toast.success("Workout removed from history");
+              }}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

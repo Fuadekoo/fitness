@@ -21,7 +21,16 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ExerciseFigure } from "@/components/illustrations/exercise-figure";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/confirm-dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useCloseOnHide } from "@/hooks/use-close-on-hide";
 import { useWorkoutSession } from "@/hooks/use-workout-session";
 import { getExercise } from "@/lib/data/exercises";
 import { estimateWorkoutMinutes, getWorkout } from "@/lib/data/workouts";
@@ -363,6 +372,7 @@ export function SessionPlayer({ id }: { id: string }) {
   const { state, actions, finish, result, inProgress, completed } = useWorkoutSession(workout);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [resumeAfterDialog, setResumeAfterDialog] = useState(false);
+  useCloseOnHide(() => setConfirmOpen(false));
 
   const showControls = state.phase === "work" || state.phase === "rest" || state.phase === "countdown";
 
@@ -472,44 +482,44 @@ export function SessionPlayer({ id }: { id: string }) {
         </footer>
       )}
 
-      <Dialog
-        open={confirmOpen}
-        onClose={closeDialog}
-        title="End workout?"
-        description={
-          completed > 0
-            ? `You've completed ${completed} of ${workout.steps.length} exercises. Save what you've done, or discard this session.`
-            : "You haven't completed an exercise yet, so there's nothing to save."
-        }
-      >
-        <div className="flex flex-col gap-2">
-          {completed > 0 && (
+      <AlertDialog open={confirmOpen} onOpenChange={(open) => !open && closeDialog()}>
+        {/* "dark" keeps the dialog in the player's dark look even in light theme */}
+        <AlertDialogContent className="dark max-w-[calc(100%-2rem)] rounded-3xl p-6">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-display text-3xl font-extrabold uppercase italic">End workout?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {completed > 0
+                ? `You've completed ${completed} of ${workout.steps.length} exercises. Save what you've done, or discard this session.`
+                : "You haven't completed an exercise yet, so there's nothing to save."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="flex flex-col gap-2">
+            {completed > 0 && (
+              <AlertDialogAction
+                size="xl"
+                onClick={() => {
+                  setConfirmOpen(false);
+                  finish();
+                }}
+              >
+                Save &amp; finish
+              </AlertDialogAction>
+            )}
+            <AlertDialogCancel size="xl">Keep going</AlertDialogCancel>
             <Button
-              size="xl"
+              size="pill"
+              variant="ghost"
+              className="text-destructive hover:text-destructive"
               onClick={() => {
                 setConfirmOpen(false);
-                finish();
+                router.push(`/workouts/${id}`);
               }}
             >
-              Save &amp; finish
+              Discard workout
             </Button>
-          )}
-          <Button size="xl" variant="outline" onClick={closeDialog}>
-            Keep going
-          </Button>
-          <Button
-            size="pill"
-            variant="ghost"
-            className="text-destructive hover:text-destructive"
-            onClick={() => {
-              setConfirmOpen(false);
-              router.push(`/workouts/${id}`);
-            }}
-          >
-            Discard workout
-          </Button>
-        </div>
-      </Dialog>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

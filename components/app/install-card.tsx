@@ -49,7 +49,7 @@ export function InstallCard({ className, compact = false }: { className?: string
     body = (
       <p className="flex items-center gap-2 text-sm">
         <CheckCircle2 className="size-5 text-lime-ink" aria-hidden />
-        You&apos;re using the installed FitFlow app.
+        You&apos;re using the installed Landmark app.
       </p>
     );
   } else if (state.installedThisSession || (confirmedInstalled && !state.canPrompt)) {
@@ -57,7 +57,7 @@ export function InstallCard({ className, compact = false }: { className?: string
       <p className="flex items-start gap-2 text-sm">
         <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-lime-ink" aria-hidden />
         <span>
-          Your browser confirmed FitFlow is installed. Open it from your home screen or app list for the full-screen
+          Your browser confirmed Landmark is installed. Open it from your home screen or app list for the full-screen
           experience.
         </span>
       </p>
@@ -66,14 +66,14 @@ export function InstallCard({ className, compact = false }: { className?: string
     body = (
       <p className="flex items-start gap-2 text-sm">
         <Loader2 className="mt-0.5 size-5 shrink-0 animate-spin text-lime-ink" aria-hidden />
-        <span>Installing… Your browser is adding FitFlow. This message updates once installation is confirmed.</span>
+        <span>Installing… Your browser is adding Landmark. This message updates once installation is confirmed.</span>
       </p>
     );
   } else if (state.canPrompt) {
     body = (
       <div className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">
-          Add FitFlow to your device for one-tap access, full-screen workouts and offline use.
+          Add Landmark to your device for one-tap access, full-screen workouts and offline use.
         </p>
         <Button size="pill" onClick={onInstall} disabled={pending === "prompting"} className="self-start">
           {pending === "prompting" ? <Loader2 className="animate-spin" /> : <Download />}
@@ -101,7 +101,7 @@ export function InstallCard({ className, compact = false }: { className?: string
           <strong className="text-foreground">Add to Home Screen</strong>.
         </Step>
         <Step n={3}>
-          Tap <strong className="text-foreground">Add</strong>. FitFlow appears on your home screen.
+          Tap <strong className="text-foreground">Add</strong>. Landmark appears on your home screen.
         </Step>
       </ol>
     );
@@ -116,7 +116,7 @@ export function InstallCard({ className, compact = false }: { className?: string
           Choose <strong className="text-foreground">Install app</strong> or{" "}
           <strong className="text-foreground">Add to Home screen</strong>.
         </Step>
-        <Step n={3}>Confirm, then launch FitFlow from your home screen.</Step>
+        <Step n={3}>Confirm, then launch Landmark from your home screen.</Step>
       </ol>
     );
   } else {
@@ -125,7 +125,7 @@ export function InstallCard({ className, compact = false }: { className?: string
         <Monitor className="mt-0.5 size-5 shrink-0" aria-hidden />
         <span>
           In Chrome or Edge, use the install icon in the address bar. Other browsers may not support installing; you can
-          keep using FitFlow right here.
+          keep using Landmark right here.
         </span>
       </p>
     );
@@ -136,12 +136,12 @@ export function InstallCard({ className, compact = false }: { className?: string
       {!compact && (
         <h2 id="install-title" className="mb-3 flex items-center gap-2 font-semibold">
           <Download className="size-4 text-lime-ink" aria-hidden />
-          Install FitFlow on your device
+          Install Landmark on your device
         </h2>
       )}
       {compact && (
         <h2 id="install-title" className="sr-only">
-          Install FitFlow
+          Install Landmark
         </h2>
       )}
       {body}

@@ -56,13 +56,6 @@ export function Dashboard() {
             <span className="text-lime-ink">{user.name}</span>
           </h1>
         </div>
-        <Link
-          href="/profile"
-          className="grid size-12 shrink-0 place-items-center rounded-full bg-lime font-display text-2xl font-bold text-black uppercase lg:hidden"
-          aria-label="Your profile"
-        >
-          {user.name.charAt(0)}
-        </Link>
       </header>
 
       {/* Today's workout */}
