@@ -1,36 +1,30 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FitFlow – Smart Fitness & Sports PWA
 
-## Getting Started
+Mobile-first fitness app: onboarding, personalized daily workouts, a guided workout player, progress tracking and offline support. Built with Next.js 16 (App Router, Cache Components), TypeScript, Tailwind v4, shadcn/ui (Base UI), Lucide and Recharts. There's no backend: all data lives in the browser's LocalStorage.
 
-First, run the development server:
+## Run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000 (service worker is disabled in dev)
+npm run build && npm start   # production build, service worker enabled
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## QR code / deployment
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Deploy over HTTPS (required for installing and for service workers). The welcome screen (desktop) and Settings → Share show a QR code for the app URL. Set `NEXT_PUBLIC_APP_URL=https://your-domain` so the code points to the public URL; otherwise it uses the current origin.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Structure
 
-## Learn More
+| Path | Purpose |
+| --- | --- |
+| `app/` | Routes: `/`, `/onboarding`, `(app)/dashboard·explore·workouts·progress·profile·settings`, `/workout/session/[id]`, `/offline`, `manifest.ts` |
+| `lib/storage.ts` | Central LocalStorage layer: typed keys, sanitizers for missing or corrupted data, export and reset |
+| `lib/session.ts` | Pure state machine for the workout player |
+| `lib/progress.ts`, `lib/achievements.ts`, `lib/recommend.ts` | Stats, streaks, milestones and daily recommendations, all derived from history |
+| `lib/sound.ts` | Web Audio sound effects (play only after a user gesture, respect the sound setting) |
+| `lib/pwa.ts`, `public/sw.js` | Install prompt handling and the service worker |
+| `lib/data/` | Activities, exercises and workouts catalog |
+| `hooks/` | `useLocalStorage` (hydration-safe), `useWorkoutSession`, `useFitnessData`, `useInstallState` |
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Icons are generated from `public/icons/logo.svg` with `node scripts/generate-icons.mjs`.

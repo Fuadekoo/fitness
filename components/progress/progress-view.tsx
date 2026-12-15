@@ -1,0 +1,307 @@
+"use client";
+
+import { CalendarDays, CheckCircle2, CircleDashed, Flame, Lock, Medal, Target, Timer, Trash2, Trophy } from "lucide-react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { PageHeader } from "@/components/app/app-shell";
+import { SectionSkeleton } from "@/components/app/loader";
+import { useToast } from "@/components/app/toast";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/confirm-dialog";
+import { useFitnessData } from "@/hooks/use-fitness-data";
+import { ACHIEVEMENTS } from "@/lib/achievements";
+import { activityName } from "@/lib/data/activities";
+import { formatDuration } from "@/lib/dates";
+import { deleteRecord } from "@/lib/history";
+import { monthCount, monthlyTotals, weeklyTotals, weekSeries } from "@/lib/progress";
+import type { WorkoutRecord } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { ActivityCalendar } from "./activity-calendar";
+import { SimpleBarChart } from "./bar-chart";
+import { ProgressRing, StatTile } from "./stat-tile";
+
+type Range = "week" | "weeks" | "months";
+const RANGES: { id: Range; label: string }[] = [
+  { id: "week", label: "This week" },
+  { id: "weeks", label: "8 weeks" },
+  { id: "months", label: "6 months" },
+];
+
+function groupByDate(history: WorkoutRecord[]) {
+  const groups: { label: string; items: WorkoutRecord[] }[] = [];
+  for (const r of history) {
+    const label = new Date(r.completedAt).toLocaleDateString(undefined, {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    });
+    const g = groups.at(-1);
+    if (g && g.label === label) g.items.push(r);
+    else groups.push({ label, items: [r] });
+  }
+  return groups;
+}
+
+export function ProgressView() {
+  const { ready, history, stats, progress } = useFitnessData();
+  const toast = useToast();
+  const [range, setRange] = useState<Range>("week");
+  const [toDelete, setToDelete] = useState<WorkoutRecord | null>(null);
+  const [showAll, setShowAll] = useState(false);
+
+  const chart = useMemo(() => {
+    if (range === "week") {
+      return {
+        title: "Active minutes per day this week",
+        unit: "min",
+        data: weekSeries(history).map((d) => ({
+          label: d.label,
+          value: d.minutes,
+          highlight: d.isToday,
+          detail: new Date(`${d.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }),
+        })),
+      };
+    }
+    if (range === "weeks") {
+      const pts = weeklyTotals(history, 8);
+      return {
+        title: "Active minutes per week, last 8 weeks",
+        unit: "min",
+        data: pts.map((p, i) => ({ label: p.label, value: p.minutes, highlight: i === pts.length - 1, detail: `Week of ${p.label}` })),
+      };
+    }
+    const pts = monthlyTotals(history, 6);
+    return {
+      title: "Workouts per month, last 6 months",
+      unit: "workouts",
+      data: pts.map((p, i) => ({ label: p.label, value: p.workouts, highlight: i === pts.length - 1 })),
+    };
+  }, [range, history]);
+
+  if (!ready) {
+    return (
+      <div className="flex flex-col gap-4 pt-10">
+        <SectionSkeleton className="h-16" />
+        <SectionSkeleton className="h-32" />
+        <SectionSkeleton className="h-72" />
+      </div>
+    );
+  }
+
+  const fullRate = history.length ? Math.round((history.filter((r) => r.fullCompletion).length / history.length) * 100) : 0;
+  const unlocked = new Set(progress.unlockedAchievements);
+  const groups = groupByDate(showAll ? history : history.slice(0, 15));
+
+  return (
+    <div className="flex flex-col gap-6 pb-6">
+      <PageHeader eyebrow="Your journey" title="Progress" subtitle="Everything here comes from workouts you've completed." />
+
+      {history.length === 0 && (
+        <div className="flex flex-col items-center rounded-3xl border border-dashed p-8 text-center">
+          <CircleDashed className="size-8 text-muted-foreground" aria-hidden />
+          <p className="mt-3 font-semibold">Your progress starts with one workout</p>
+          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+            Complete a guided session and your stats, charts and calendar will fill in automatically.
+          </p>
+          <Link href="/dashboard" className={cn(buttonVariants({ size: "pill" }), "mt-4")}>
+            Go to today&apos;s workout
+          </Link>
+        </div>
+      )}
+
+      <section aria-label="Totals" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile icon={Trophy} label="Completed workouts" value={stats.totalWorkouts} hint={`${monthCount(history)} this month`} />
+        <StatTile icon={Timer} label="Active minutes" value={stats.totalMinutes} unit="min" hint={`${stats.thisWeekMinutes} this week`} />
+        <StatTile icon={Flame} label="Current streak" value={stats.currentStreak} unit={stats.currentStreak === 1 ? "day" : "days"} />
+        <StatTile
+          icon={Medal}
+          label="Longest streak"
+          value={Math.max(stats.longestStreak, progress.bestStreak)}
+          unit={Math.max(stats.longestStreak, progress.bestStreak) === 1 ? "day" : "days"}
+        />
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+        <section aria-labelledby="activity-title" className="rounded-3xl border bg-card p-5 sm:p-6">
+          <h2 id="activity-title" className="font-semibold">
+            Activity
+          </h2>
+          <div className="mt-3 mb-14 flex gap-1 rounded-full bg-muted p-1" role="tablist" aria-label="Time range">
+            {RANGES.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                role="tab"
+                aria-selected={range === r.id}
+                onClick={() => setRange(r.id)}
+                className={cn(
+                  "flex-1 rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
+                  range === r.id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground",
+                )}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+          <SimpleBarChart key={range} title={chart.title} unit={chart.unit} data={chart.data} height={240} />
+        </section>
+
+        <section aria-labelledby="goal-title" className="flex flex-col gap-4 rounded-3xl border bg-card p-5 sm:p-6">
+          <h2 id="goal-title" className="font-semibold">
+            Goal completion
+          </h2>
+          <div className="flex items-center gap-5">
+            <ProgressRing value={stats.weeklyGoalPct} label="Weekly goal completion" size={110}>
+              <span className="font-display text-3xl leading-none font-extrabold">{stats.weeklyGoalPct}%</span>
+            </ProgressRing>
+            <div>
+              <p className="flex items-center gap-1.5 text-sm font-semibold">
+                <Target className="size-4 text-lime-ink" aria-hidden /> Weekly goal
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {stats.thisWeekDays} of {stats.weeklyGoal} training days this week
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-5 border-t pt-4">
+            <ProgressRing value={fullRate} label="Workouts finished in full" size={110}>
+              <span className="font-display text-3xl leading-none font-extrabold">{fullRate}%</span>
+            </ProgressRing>
+            <div>
+              <p className="flex items-center gap-1.5 text-sm font-semibold">
+                <CheckCircle2 className="size-4 text-lime-ink" aria-hidden /> Completion rate
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">Workouts where you finished every exercise</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section aria-labelledby="cal-title" className="rounded-3xl border bg-card p-5 sm:p-6">
+          <h2 id="cal-title" className="mb-4 flex items-center gap-2 font-semibold">
+            <CalendarDays className="size-4 text-lime-ink" aria-hidden /> Calendar
+          </h2>
+          <ActivityCalendar history={history} />
+        </section>
+
+        <section aria-labelledby="ach-title" className="rounded-3xl border bg-card p-5 sm:p-6">
+          <h2 id="ach-title" className="flex items-center justify-between font-semibold">
+            <span className="flex items-center gap-2">
+              <Trophy className="size-4 text-lime-ink" aria-hidden /> Achievements
+            </span>
+            <span className="text-xs font-normal text-muted-foreground">
+              {unlocked.size}/{ACHIEVEMENTS.length}
+            </span>
+          </h2>
+          <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {ACHIEVEMENTS.map((a) => {
+              const on = unlocked.has(a.id);
+              return (
+                <li
+                  key={a.id}
+                  className={cn("flex flex-col items-start gap-2 rounded-2xl border p-3", on ? "border-primary/50 bg-primary/10" : "opacity-60")}
+                >
+                  <span
+                    className={cn(
+                      "grid size-8 place-items-center rounded-full",
+                      on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+                    )}
+                  >
+                    {on ? <Trophy className="size-4" aria-hidden /> : <Lock className="size-3.5" aria-hidden />}
+                  </span>
+                  <span>
+                    <span className="block text-sm leading-tight font-semibold">{a.title}</span>
+                    <span className="block text-[11px] leading-snug text-muted-foreground">{a.description}</span>
+                  </span>
+                  <span className="sr-only">{on ? "Unlocked" : "Locked"}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      </div>
+
+      <section aria-labelledby="history-title">
+        <h2 id="history-title" className="mb-3 font-display text-2xl font-bold uppercase italic">
+          Exercise history
+        </h2>
+        {history.length === 0 ? (
+          <p className="rounded-3xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+            Completed workouts will be listed here.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-5">
+            {groups.map((g) => (
+              <div key={g.label}>
+                <p className="mb-2 text-xs font-semibold tracking-widest text-muted-foreground uppercase">{g.label}</p>
+                <ul className="divide-y rounded-3xl border bg-card">
+                  {g.items.map((r) => (
+                    <li key={r.id} className="flex items-center gap-4 p-4">
+                      <span
+                        className={cn(
+                          "grid size-10 shrink-0 place-items-center rounded-2xl",
+                          r.fullCompletion ? "bg-primary text-primary-foreground" : "bg-muted",
+                        )}
+                      >
+                        <CheckCircle2 className="size-5" aria-hidden />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <Link href={`/workouts/${r.workoutId}`} className="block truncate font-semibold hover:underline">
+                          {r.workoutTitle}
+                        </Link>
+                        <p className="text-xs text-muted-foreground">
+                          {activityName(r.activityId)} · {r.exercisesCompleted}/{r.totalExercises} exercises ·{" "}
+                          {new Date(r.completedAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
+                        </p>
+                      </div>
+                      <span className="text-sm font-semibold tabular-nums">{formatDuration(r.durationSec)}</span>
+                      <button
+                        type="button"
+                        onClick={() => setToDelete(r)}
+                        className="grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-destructive"
+                        aria-label={`Delete ${r.workoutTitle} from history`}
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+            {history.length > 15 && (
+              <Button variant="outline" size="pill" className="self-center" onClick={() => setShowAll((v) => !v)}>
+                {showAll ? "Show less" : `Show all ${history.length} workouts`}
+              </Button>
+            )}
+          </div>
+        )}
+      </section>
+
+      <Dialog
+        open={toDelete !== null}
+        onClose={() => setToDelete(null)}
+        title="Delete workout?"
+        description={toDelete ? `“${toDelete.workoutTitle}” will be removed from your history and stats.` : undefined}
+      >
+        <div className="flex flex-col gap-2">
+          <Button
+            size="xl"
+            variant="destructive"
+            onClick={() => {
+              if (toDelete) deleteRecord(toDelete.id);
+              setToDelete(null);
+              toast("Workout removed from history");
+            }}
+          >
+            Delete
+          </Button>
+          <Button size="xl" variant="outline" onClick={() => setToDelete(null)}>
+            Cancel
+          </Button>
+        </div>
+      </Dialog>
+    </div>
+  );
+}

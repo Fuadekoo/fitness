@@ -1,26 +1,190 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-body);
   --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-display);
+  --font-display: var(--font-display);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-surface: var(--surface);
+  --color-lime: var(--lime);
+  --color-lime-ink: var(--lime-ink);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Light theme */
+:root {
+  --lime: oklch(0.89 0.21 128);
+  /* Lime that stays readable as text on light backgrounds */
+  --lime-ink: oklch(0.52 0.15 130);
+  --background: oklch(0.975 0.003 120);
+  --foreground: oklch(0.17 0.005 120);
+  --surface: oklch(1 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.17 0.005 120);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.17 0.005 120);
+  --primary: var(--lime);
+  --primary-foreground: oklch(0.15 0.01 120);
+  --secondary: oklch(0.94 0.004 120);
+  --secondary-foreground: oklch(0.2 0.005 120);
+  --muted: oklch(0.94 0.004 120);
+  --muted-foreground: oklch(0.47 0.01 120);
+  --accent: oklch(0.94 0.004 120);
+  --accent-foreground: oklch(0.2 0.005 120);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.9 0.005 120);
+  --input: oklch(0.9 0.005 120);
+  --ring: oklch(0.7 0.18 128);
+  --chart-1: #5e8f1c; /* validated: L in band, >=3:1 on white */
+  --chart-2: oklch(0.47 0.01 120);
+  --chart-3: oklch(0.8 0.01 120);
+  --chart-4: oklch(0.35 0.01 120);
+  --chart-5: oklch(0.6 0.01 120);
+  --radius: 0.875rem;
+}
+
+/* Dark theme (default) */
+.dark {
+  --lime-ink: var(--lime);
+  --background: oklch(0.13 0 0);
+  --foreground: oklch(0.98 0 0);
+  --surface: oklch(0.18 0 0);
+  --card: oklch(0.18 0 0);
+  --card-foreground: oklch(0.98 0 0);
+  --popover: oklch(0.2 0 0);
+  --popover-foreground: oklch(0.98 0 0);
+  --primary: var(--lime);
+  --primary-foreground: oklch(0.15 0.01 120);
+  --secondary: oklch(0.23 0 0);
+  --secondary-foreground: oklch(0.98 0 0);
+  --muted: oklch(0.23 0 0);
+  --muted-foreground: oklch(0.7 0 0);
+  --accent: oklch(0.25 0 0);
+  --accent-foreground: oklch(0.98 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: var(--lime);
+  --chart-1: #82ae1e; /* validated: L 0.48-0.70 band, >=3:1 on dark surface */
+  --chart-2: oklch(0.7 0 0);
+  --chart-3: oklch(0.35 0 0);
+  --chart-4: oklch(0.85 0 0);
+  --chart-5: oklch(0.5 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-background text-foreground;
+    overscroll-behavior-y: none;
+  }
+  button,
+  [role="button"] {
+    cursor: pointer;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@utility font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Grid texture used behind hero illustrations */
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in oklch, var(--foreground) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in oklch, var(--foreground) 6%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Two-frame exercise illustration: frames swap to show the movement */
+@keyframes pose-a {
+  0%, 45% { opacity: 1; }
+  55%, 100% { opacity: 0; }
+}
+@keyframes pose-b {
+  0%, 45% { opacity: 0; }
+  55%, 100% { opacity: 1; }
+}
+.pose-frame-a { animation: pose-a var(--pose-speed, 1.6s) ease-in-out infinite alternate; }
+.pose-frame-b { animation: pose-b var(--pose-speed, 1.6s) ease-in-out infinite alternate; }
+.pose-paused .pose-frame-a,
+.pose-paused .pose-frame-b { animation-play-state: paused; }
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-rise { animation: rise-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@keyframes pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.animate-pop { animation: pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pose-frame-a, .pose-frame-b, .animate-rise, .animate-pop {
+    animation: none !important;
+  }
+  .pose-frame-b { opacity: 0; }
 }

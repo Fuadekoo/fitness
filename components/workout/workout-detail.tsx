@@ -1,0 +1,134 @@
+"use client";
+
+import { ArrowLeft, ChevronDown, Clock, Dumbbell, ListOrdered, Play, Target, Timer } from "lucide-react";
+import Link from "next/link";
+import { ActivityArt } from "@/components/illustrations/activity-art";
+import { ExerciseFigure } from "@/components/illustrations/exercise-figure";
+import { buttonVariants } from "@/components/ui/button";
+import { useLocalStorage } from "@/hooks/use-local-storage";
+import { activityName } from "@/lib/data/activities";
+import { getExercise } from "@/lib/data/exercises";
+import { estimateWorkoutMinutes, getWorkout } from "@/lib/data/workouts";
+import { formatClock } from "@/lib/dates";
+import { STORAGE_KEYS } from "@/lib/storage";
+import type { WorkoutStep } from "@/lib/types";
+import { cn } from "@/lib/utils";
+import { LevelBadge } from "./workout-card";
+
+export function stepTarget(step: WorkoutStep): string {
+  return step.mode === "time" ? (step.value >= 60 ? formatClock(step.value) : `${step.value} sec`) : `${step.value} reps`;
+}
+
+export function WorkoutDetail({ id }: { id: string }) {
+  const workout = getWorkout(id)!;
+  const [history, , ready] = useLocalStorage(STORAGE_KEYS.history);
+  const timesDone = ready ? history.filter((r) => r.workoutId === id).length : 0;
+  const equipment = Array.from(
+    new Set(workout.steps.map((s) => getExercise(s.exerciseId).equipment).filter((e): e is string => !!e)),
+  );
+
+  return (
+    <div className="pb-28 lg:pb-6">
+      <div className="pt-6 lg:pt-10">
+        <Link href="/workouts" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="size-4" /> Workouts
+        </Link>
+      </div>
+
+      <div className="mt-4 grid gap-6 lg:grid-cols-[1fr_1.1fr]">
+        <div className="overflow-hidden rounded-[2rem] border">
+          <ActivityArt id={workout.activityId} name={workout.title} animate size="md" className="h-full" />
+        </div>
+        <div className="flex flex-col">
+          <p className="text-xs font-semibold tracking-widest text-lime-ink uppercase">
+            {activityName(workout.activityId)} · {workout.focus}
+          </p>
+          <h1 className="mt-1 font-display text-5xl leading-[0.9] font-extrabold uppercase italic">{workout.title}</h1>
+          <p className="mt-3 text-muted-foreground">{workout.description}</p>
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="size-4 text-muted-foreground" aria-hidden />~{estimateWorkoutMinutes(workout)} min
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <ListOrdered className="size-4 text-muted-foreground" aria-hidden />
+              {workout.steps.length} exercises
+            </span>
+            <LevelBadge level={workout.level} />
+          </div>
+          {equipment.length > 0 && (
+            <p className="mt-3 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Dumbbell className="size-4" aria-hidden /> You&apos;ll need: {equipment.join(", ")}
+            </p>
+          )}
+          {timesDone > 0 && (
+            <p className="mt-2 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Target className="size-4 text-lime-ink" aria-hidden /> Completed {timesDone} {timesDone === 1 ? "time" : "times"}
+            </p>
+          )}
+          <div className="mt-6 hidden lg:block">
+            <Link href={`/workout/session/${workout.id}`} className={buttonVariants({ size: "xl" })}>
+              <Play className="fill-current" /> Start workout
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      <section className="mt-10" aria-labelledby="plan-title">
+        <h2 id="plan-title" className="mb-3 font-display text-2xl font-bold uppercase italic">
+          The plan
+        </h2>
+        <ol className="flex flex-col gap-2">
+          {workout.steps.map((step, i) => {
+            const ex = getExercise(step.exerciseId);
+            const isLast = i === workout.steps.length - 1;
+            return (
+              <li key={`${step.exerciseId}-${i}`}>
+                <details className="group rounded-3xl border bg-card [&_summary::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center gap-4 p-3 pr-4">
+                    <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-muted">
+                      <ExerciseFigure pose={ex.pose} paused label={ex.name} className="size-14" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-xs text-muted-foreground">Exercise {i + 1}</span>
+                      <span className="block truncate font-semibold">{ex.name}</span>
+                      <span className="block text-sm text-lime-ink">
+                        {stepTarget(step)}
+                        {step.note ? <span className="text-muted-foreground"> · {step.note}</span> : null}
+                      </span>
+                    </span>
+                    <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+                  </summary>
+                  <div className="border-t px-4 py-4 sm:pl-[5.75rem]">
+                    <ol className="flex list-decimal flex-col gap-1 pl-4 text-sm text-muted-foreground">
+                      {ex.instructions.map((ins) => (
+                        <li key={ins}>{ins}</li>
+                      ))}
+                    </ol>
+                    <p className="mt-3 text-sm">
+                      <span className="font-semibold">Coach cue:</span> {ex.cue}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">Works: {ex.muscles.join(", ")}</p>
+                  </div>
+                </details>
+                {!isLast && step.restAfter > 0 && (
+                  <p className="flex items-center gap-2 py-2 pl-8 text-xs text-muted-foreground">
+                    <Timer className="size-3.5" aria-hidden /> Rest {step.restAfter} sec
+                  </p>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+
+      <div className="pb-safe fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 px-4 pb-3 lg:hidden">
+        <Link
+          href={`/workout/session/${workout.id}`}
+          className={cn(buttonVariants({ size: "xl" }), "w-full shadow-xl shadow-black/30")}
+        >
+          <Play className="fill-current" /> Start workout
+        </Link>
+      </div>
+    </div>
+  );
+}
