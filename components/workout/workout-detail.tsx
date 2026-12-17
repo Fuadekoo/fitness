@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { ArrowLeft, ChevronDown, Clock, Dumbbell, ListOrdered, Play, Target, Timer } from "lucide-react";
 import Link from "next/link";
 import { ActivityArt } from "@/components/illustrations/activity-art";
@@ -8,12 +9,14 @@ import { buttonVariants } from "@/components/ui/button";
 import { useI18n } from "@/hooks/use-i18n";
 import { useLocalStorage } from "@/hooks/use-local-storage";
 import { getExercise } from "@/lib/data/exercises";
+import { getExerciseVideo } from "@/lib/data/exercise-videos";
 import { estimateWorkoutMinutes, getWorkout } from "@/lib/data/workouts";
 import { formatClock } from "@/lib/dates";
 import { translate, type TFunction } from "@/lib/i18n/translate";
 import { STORAGE_KEYS } from "@/lib/storage";
-import type { WorkoutStep } from "@/lib/types";
+import type { Exercise, WorkoutStep } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { DemoVideo, useDemoVideo, useVideoDemosEnabled } from "./exercise-demo";
 import { LevelBadge } from "./workout-card";
 
 /** "30 sec", "1:30" or "12 reps". Pass the `t` from useI18n() for localized text (English otherwise). */
@@ -85,48 +88,14 @@ export function WorkoutDetail({ id }: { id: string }) {
           {t("workouts.plan")}
         </h2>
         <ol className="flex flex-col gap-2">
-          {workout.steps.map((step, i) => {
-            const ex = c.exercise(getExercise(step.exerciseId));
-            const isLast = i === workout.steps.length - 1;
-            return (
-              <li key={`${step.exerciseId}-${i}`}>
-                <details className="group rounded-3xl border bg-card [&_summary::-webkit-details-marker]:hidden">
-                  <summary className="flex cursor-pointer list-none items-center gap-4 p-3 pr-4">
-                    <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-muted">
-                      <ExerciseFigure pose={ex.pose} paused label={ex.name} className="size-14" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-xs text-muted-foreground">{t("workouts.exerciseN", { n: i + 1 })}</span>
-                      <span className="block truncate font-semibold">{ex.name}</span>
-                      <span className="block text-sm text-lime-ink">
-                        {stepTarget(step, t)}
-                        {step.note ? <span className="text-muted-foreground"> · {step.note}</span> : null}
-                      </span>
-                    </span>
-                    <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
-                  </summary>
-                  <div className="border-t px-4 py-4 sm:pl-[5.75rem]">
-                    <ol className="flex list-decimal flex-col gap-1 pl-4 text-sm text-muted-foreground">
-                      {ex.instructions.map((ins) => (
-                        <li key={ins}>{ins}</li>
-                      ))}
-                    </ol>
-                    <p className="mt-3 text-sm">
-                      <span className="font-semibold">{t("workouts.coachCue")}</span> {ex.cue}
-                    </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      {t("workouts.works", { muscles: ex.muscles.join(t("workouts.listSeparator")) })}
-                    </p>
-                  </div>
-                </details>
-                {!isLast && step.restAfter > 0 && (
-                  <p className="flex items-center gap-2 py-2 pl-8 text-xs text-muted-foreground">
-                    <Timer className="size-3.5" aria-hidden /> {t("workouts.restSec", { count: step.restAfter })}
-                  </p>
-                )}
-              </li>
-            );
-          })}
+          {workout.steps.map((step, i) => (
+            <PlanStep
+              key={`${step.exerciseId}-${i}`}
+              step={step}
+              index={i}
+              isLast={i === workout.steps.length - 1}
+            />
+          ))}
         </ol>
       </section>
 
@@ -138,6 +107,93 @@ export function WorkoutDetail({ id }: { id: string }) {
           <Play className="fill-current" /> {t("workouts.startWorkout")}
         </Link>
       </div>
+    </div>
+  );
+}
+
+function PlanStep({ step, index, isLast }: { step: WorkoutStep; index: number; isLast: boolean }) {
+  const { t, c } = useI18n();
+  const ex = c.exercise(getExercise(step.exerciseId));
+  // The guide (and its video download) only mounts once the row is opened.
+  const [open, setOpen] = useState(false);
+  const hasVideo = useVideoDemosEnabled() && getExerciseVideo(ex.id) !== null;
+
+  return (
+    <li>
+      <details
+        className="group rounded-3xl border bg-card [&_summary::-webkit-details-marker]:hidden"
+        onToggle={(e) => setOpen(e.currentTarget.open)}
+      >
+        <summary className="flex cursor-pointer list-none items-center gap-4 p-3 pr-4">
+          <span className="relative grid size-16 shrink-0 place-items-center rounded-2xl bg-muted">
+            <ExerciseFigure pose={ex.pose} paused label={ex.name} className="size-14" />
+            {hasVideo && (
+              <span
+                className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full bg-lime text-black ring-2 ring-card"
+                title={t("workouts.coachVideo")}
+              >
+                <Play className="size-3 fill-current" aria-hidden />
+              </span>
+            )}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs text-muted-foreground">{t("workouts.exerciseN", { n: index + 1 })}</span>
+            <span className="block truncate font-semibold">{ex.name}</span>
+            <span className="block text-sm text-lime-ink">
+              {stepTarget(step, t)}
+              {step.note ? <span className="text-muted-foreground"> · {step.note}</span> : null}
+            </span>
+          </span>
+          <ChevronDown className="size-5 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="flex flex-col gap-4 border-t p-4 sm:flex-row sm:gap-5">
+          {open && <ExerciseGuide id={ex.id} pose={ex.pose} name={ex.name} />}
+          <div className="min-w-0 flex-1">
+            <ol className="flex list-decimal flex-col gap-1 pl-4 text-sm text-muted-foreground">
+              {ex.instructions.map((ins) => (
+                <li key={ins}>{ins}</li>
+              ))}
+            </ol>
+            <p className="mt-3 text-sm">
+              <span className="font-semibold">{t("workouts.coachCue")}</span> {ex.cue}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {t("workouts.works", { muscles: ex.muscles.join(t("workouts.listSeparator")) })}
+            </p>
+          </div>
+        </div>
+      </details>
+      {!isLast && step.restAfter > 0 && (
+        <p className="flex items-center gap-2 py-2 pl-8 text-xs text-muted-foreground">
+          <Timer className="size-3.5" aria-hidden /> {t("workouts.restSec", { count: step.restAfter })}
+        </p>
+      )}
+    </li>
+  );
+}
+
+/** Looping real-coach clip for the exercise, or its animation when there's no clip (or video is off). */
+function ExerciseGuide({ id, pose, name }: { id: string; pose: Exercise["pose"]; name: string }) {
+  const { t } = useI18n();
+  const demo = useDemoVideo(id);
+  return (
+    <div className="relative mx-auto aspect-square w-full max-w-64 shrink-0 overflow-hidden rounded-2xl bg-muted sm:mx-0 sm:w-44">
+      {demo.video ? (
+        <>
+          <DemoVideo
+            video={demo.video}
+            label={t("media.videoLabel", { name })}
+            onFail={demo.markFailed}
+            className="size-full"
+          />
+          <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white backdrop-blur">
+            <span className="size-1.5 animate-pulse rounded-full bg-lime" aria-hidden />
+            {t("workouts.coachVideo")}
+          </span>
+        </>
+      ) : (
+        <ExerciseFigure pose={pose} label={name} className="size-full p-4" />
+      )}
     </div>
   );
 }
