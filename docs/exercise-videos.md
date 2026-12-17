@@ -49,3 +49,35 @@ Members pick **Settings → Exercise demos**:
 
 If a clip fails to load, or hasn't started after 4 seconds, the animation takes over for
 the rest of the session.
+
+## Current clips
+
+The 25 clips in `public/videos/` are free stock footage from [Mixkit](https://mixkit.co/license/#videoFree) (free for commercial use, no credit required). Each was cut to a short loop, cropped square around the person, and compressed to 480 × 480 with no sound. Replace any of them with your own trainer's clip using the same file name, then run `npm run videos`.
+
+| Exercise | Source clip (Mixkit id) | Segment used |
+| --- | --- | --- |
+| `arm-circles` | https://mixkit.co/free-stock-video/52118/ | 2s – 7.0s |
+| `bodyweight-squats` | https://mixkit.co/free-stock-video/44438/ | 2.4s – 4.6s |
+| `brisk-walk` | https://mixkit.co/free-stock-video/23818/ | 1s – 6.0s |
+| `crunches` | https://mixkit.co/free-stock-video/48939/ | 1s – 6.0s |
+| `cycle-easy` | https://mixkit.co/free-stock-video/50961/ | 1s – 6.0s |
+| `cycle-sprint` | https://mixkit.co/free-stock-video/52086/ | 7s – 12.0s |
+| `cycle-tempo` | https://mixkit.co/free-stock-video/52086/ | 2s – 7.0s |
+| `downward-dog` | https://mixkit.co/free-stock-video/892/ | 7s – 11.0s |
+| `dumbbell-row` | https://mixkit.co/free-stock-video/23416/ | 1s – 6.0s |
+| `easy-walk` | https://mixkit.co/free-stock-video/23818/ | 1s – 6.0s |
+| `goblet-squat` | https://mixkit.co/free-stock-video/52106/ | 3.5s – 8.5s |
+| `hamstring-stretch` | https://mixkit.co/free-stock-video/5064/ | 1s – 7.0s |
+| `high-knees` | https://mixkit.co/free-stock-video/48633/ | 1s – 6.0s |
+| `jab-cross` | https://mixkit.co/free-stock-video/40145/ | 15s – 20.0s |
+| `jog` | https://mixkit.co/free-stock-video/40776/ | 1s – 6.0s |
+| `knee-push-ups` | https://mixkit.co/free-stock-video/15080/ | 3s – 8.0s |
+| `lunges` | https://mixkit.co/free-stock-video/42898/ | 1s – 7.0s |
+| `pull-ups` | https://mixkit.co/free-stock-video/44410/ | 4s – 9.0s |
+| `push-ups` | https://mixkit.co/free-stock-video/731/ | 3s – 8.0s |
+| `romanian-deadlift` | https://mixkit.co/free-stock-video/49436/ | 0.5s – 5.5s |
+| `run-fast` | https://mixkit.co/free-stock-video/32792/ | 1s – 5.0s |
+| `shadow-boxing` | https://mixkit.co/free-stock-video/40145/ | 9s – 14.0s |
+| `sprint-in-place` | https://mixkit.co/free-stock-video/48633/ | 1s – 6.0s |
+| `swim-easy` | https://mixkit.co/free-stock-video/33192/ | 4s – 9.0s |
+| `warrior-two` | https://mixkit.co/free-stock-video/1053/ | 5s – 10.0s |
